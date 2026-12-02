@@ -24,8 +24,9 @@
 }
 
 * { box-sizing: border-box; }
-html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans Arabic', Tahoma, sans-serif; }
+body, button, .viewport, #sceneCanvas { -webkit-user-select: none; user-select: none; }
 button, input { font: inherit; }
 button { color: inherit; }
 button, input[type='range'], input[type='color'] { cursor: pointer; }
@@ -104,8 +105,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .view-chip { border: 0; border-radius: 5px; background: transparent; padding: 4px 7px; color: var(--muted-2); font-size: 10px; }
 .view-chip:hover, .view-chip.active { color: var(--text); background: rgba(255,255,255,.06); }
 .zoom-label { margin-inline-start: 10px; color: var(--muted); font: 10px var(--mono); }
-.viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0a0e1a; }
-#sceneCanvas { display: block; width: 100%; height: 100%; }
+.viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0a0e1a; touch-action: none; overscroll-behavior: none; }
+#sceneCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .viewport::after { pointer-events: none; content: ''; position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 44%, rgba(5, 7, 14, .23)); }
 .viewport-overlay { position: absolute; z-index: 2; pointer-events: none; }
 .viewport-overlay.top-right { top: 16px; inset-inline-end: 17px; }
