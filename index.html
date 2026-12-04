@@ -353,7 +353,7 @@
 
             <!-- Product Info Preview -->
             <div id="prod-preview-box" class="product-preview hidden">
-                <img id="prod-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>" alt="صورة المنتج">
+                <img id="prod-img" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E" alt="صورة المنتج">
                 <div style="flex:1;">
                     <div id="prod-display-name" style="font-weight:700; font-size:0.95rem;"></div>
                     <div id="prod-display-brand" style="font-size:0.8rem; color:var(--text-muted);"></div>
@@ -1405,7 +1405,7 @@ async function lookupProduct() {
 function displaySelectedProduct(prod, sourceMsg) {
     currentSelectedProduct = prod;
     document.getElementById('prod-preview-box').classList.remove('hidden');
-    document.getElementById('prod-img').src = prod.image_url || 'data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>';
+    document.getElementById('prod-img').src = prod.image_url || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E';
     document.getElementById('prod-display-name').textContent = prod.product_name;
     document.getElementById('prod-display-brand').textContent = `${prod.brands || ''} ${prod.quantity ? '• ' + prod.quantity : ''}`;
     document.getElementById('prod-source-badge').textContent = sourceMsg;
@@ -1628,7 +1628,7 @@ async function renderLocalProducts() {
 
     list.innerHTML = filtered.slice(0, 50).map(p => `
         <div class="tx-item" style="gap:10px;">
-            <img src="${p.image_url || 'data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>'}" style="width:45px; height:45px; object-fit:contain; border-radius:8px; background:#f8fafc;">
+            <img src="${p.image_url || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E'}" style="width:45px; height:45px; object-fit:contain; border-radius:8px; background:#f8fafc;">
             <div style="flex:1;">
                 <div style="font-weight:700; font-size:0.9rem;">${p.product_name}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted);">${p.code} • ${p.mapped_category}</div>
