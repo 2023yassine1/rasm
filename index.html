@@ -353,7 +353,7 @@
 
             <!-- Product Info Preview -->
             <div id="prod-preview-box" class="product-preview hidden">
-                <img id="prod-img" src="https://via.placeholder.com/65?text=No+Img" alt="صورة المنتج">
+                <img id="prod-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>" alt="صورة المنتج">
                 <div style="flex:1;">
                     <div id="prod-display-name" style="font-weight:700; font-size:0.95rem;"></div>
                     <div id="prod-display-brand" style="font-size:0.8rem; color:var(--text-muted);"></div>
@@ -1405,7 +1405,7 @@ async function lookupProduct() {
 function displaySelectedProduct(prod, sourceMsg) {
     currentSelectedProduct = prod;
     document.getElementById('prod-preview-box').classList.remove('hidden');
-    document.getElementById('prod-img').src = prod.image_url || 'https://via.placeholder.com/65?text=Baztami';
+    document.getElementById('prod-img').src = prod.image_url || 'data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>';
     document.getElementById('prod-display-name').textContent = prod.product_name;
     document.getElementById('prod-display-brand').textContent = `${prod.brands || ''} ${prod.quantity ? '• ' + prod.quantity : ''}`;
     document.getElementById('prod-source-badge').textContent = sourceMsg;
@@ -1448,7 +1448,7 @@ function displaySelectedProduct(prod, sourceMsg) {
     `).join('');
 }
 
-// ==================== BULK DOWNLOAD (EXACT FAST v2/search + BATCH + FALLBACK EXPANSION) ====================
+// ==================== BULK DOWNLOAD (REAL OPEN FOOD FACTS PRODUCTS & BARCODES ONLY) ====================
 let isDownloadingBulk = false;
 let abortBulkFlag = false;
 
@@ -1460,9 +1460,8 @@ function stopBulkDownload() {
     }
 }
 
-async function fetchOFFPageFast(region, pageSize, pageNum) {
-    // Lean fields identical to index.html for sub-second API responses
-    const fields = 'code,product_name,product_name_ar,product_name_fr,product_name_en,brands,quantity,categories,categories_tags,price,prices,image_front_small_url';
+async function fetchOFFPageReal(region, pageSize, pageNum) {
+    const fields = 'code,product_name,product_name_ar,product_name_fr,product_name_en,brands,quantity,categories,categories_tags,price,prices,image_front_small_url,image_front_url,image_url';
     const urls = region === 'morocco'
         ? [
             `https://ma.openfoodfacts.org/api/v2/search?countries_tags_en=morocco&page_size=${pageSize}&page=${pageNum}&fields=${fields}`,
@@ -1472,20 +1471,30 @@ async function fetchOFFPageFast(region, pageSize, pageNum) {
             `https://world.openfoodfacts.org/api/v2/search?page_size=${pageSize}&page=${pageNum}&fields=${fields}`
           ];
 
-    const data = await fetchJSONFast(urls, 5500);
+    const data = await fetchJSONFast(urls, 6500);
     const rawProds = Array.isArray(data?.products) ? data.products : [];
     const out = [];
     for (const rp of rawProds) {
-        const norm = normalizeOFFProduct(rp);
-        if (norm.code && norm.product_name !== 'منتج غير مسمى') {
+        const rawCode = String(rp.code || rp._id || '').replace(/\D/g, '').trim();
+        if (!rawCode || rawCode.length < 6) continue;
+        const norm = normalizeOFFProduct({ ...rp, code: rawCode });
+        const hasRealName = norm.product_name &&
+            norm.product_name !== 'منتج غير مسمى' &&
+            !/#\d+$/.test(norm.product_name.trim());
+        if (norm.code && hasRealName) {
             out.push(norm);
         }
     }
-    return { items: out, serverCount: data?.count || null };
+    return { items: out, serverCount: data?.count || null, rawCount: rawProds.length };
 }
 
 async function startBulkDownload(unlimited = false) {
     if (isDownloadingBulk) return;
+
+    if (!navigator.onLine) {
+        showToast('يلزم الاتصال بالإنترنت لسحب منتجات حقيقية من Open Food Facts');
+        return;
+    }
 
     const region = document.getElementById('bulk-region')?.value || 'morocco';
     const targetLimit = unlimited ? Infinity : Math.max(1, parseInt(document.getElementById('bulk-limit').value) || 100);
@@ -1505,123 +1514,85 @@ async function startBulkDownload(unlimited = false) {
     progBox.classList.remove('hidden');
     progFill.style.width = '5%';
     progPct.textContent = unlimited ? 'مستمر' : '0%';
-    progText.textContent = `⏳ جاري سحب وحفظ ${unlimited ? 'جميع المنتجات' : targetLimit.toLocaleString('ar-MA') + ' منتج'} تلقائياً...`;
+    progText.textContent = `⏳ جاري سحب منتجات وباركودات حقيقية من Open Food Facts...`;
 
     const existingAll = await dbGetAll('products');
     const existingPriceMap = {};
-    existingAll.forEach(p => { if (p.code && p.price_mad) existingPriceMap[p.code] = p.price_mad; });
+    const seenCodes = new Set();
+    existingAll.forEach(p => {
+        if (p.code) {
+            seenCodes.add(String(p.code).trim());
+            if (p.price_mad) existingPriceMap[p.code] = p.price_mad;
+        }
+    });
 
     const PAGE_SIZE = 100;
-    let currentPage = Math.floor(existingAll.length / PAGE_SIZE) + 1;
-    if (currentPage < 1) currentPage = 1;
+    let currentPage = 1;
     let sessionSaved = 0;
-    const seenCodes = new Set();
+    let emptyPagesInRow = 0;
 
-    // 1. Live Open Food Facts API loop (up to 20 pages per batch or unlimited until server ends)
-    const maxLivePages = unlimited ? 10000 : Math.min(20, Math.ceil(targetLimit / PAGE_SIZE));
-    let pagesFetched = 0;
+    while (!abortBulkFlag && sessionSaved < targetLimit && emptyPagesInRow < 3) {
+        const { items, serverCount, rawCount } = await fetchOFFPageReal(region, PAGE_SIZE, currentPage);
 
-    if (navigator.onLine) {
-        while (!abortBulkFlag && sessionSaved < targetLimit && pagesFetched < maxLivePages) {
-            const { items, serverCount } = await fetchOFFPageFast(region, PAGE_SIZE, currentPage);
-            if (!items.length) break;
+        if (!rawCount) {
+            emptyPagesInRow++;
+            currentPage++;
+            continue;
+        }
 
-            const batch = [];
-            for (const item of items) {
-                if (abortBulkFlag || sessionSaved >= targetLimit) break;
-                if (seenCodes.has(item.code)) continue;
-                seenCodes.add(item.code);
-                if (existingPriceMap[item.code]) item.price_mad = existingPriceMap[item.code];
-                batch.push(item);
-                sessionSaved++;
-            }
+        const batch = [];
+        for (const item of items) {
+            if (abortBulkFlag || sessionSaved >= targetLimit) break;
+            if (seenCodes.has(item.code)) continue;
+            seenCodes.add(item.code);
+            if (existingPriceMap[item.code]) item.price_mad = existingPriceMap[item.code];
+            batch.push(item);
+            sessionSaved++;
+        }
 
+        if (batch.length > 0) {
+            emptyPagesInRow = 0;
             await dbPutBatch('products', batch);
             await updateDatabaseStats();
-
-            if (!unlimited) {
-                const pct = Math.min(100, Math.round((sessionSaved / targetLimit) * 100));
-                progFill.style.width = pct + '%';
-                progPct.textContent = pct + '%';
-                progText.textContent = `⏳ تم حفظ ${sessionSaved.toLocaleString('ar-MA')} / ${targetLimit.toLocaleString('ar-MA')} منتج...`;
-            } else {
-                const pct = serverCount ? Math.min(100, Math.round(((existingAll.length + sessionSaved) / serverCount) * 100)) : 50;
-                progFill.style.width = pct + '%';
-                progPct.textContent = serverCount ? `${sessionSaved.toLocaleString('ar-MA')} / ~${serverCount.toLocaleString('ar-MA')}` : `${sessionSaved.toLocaleString('ar-MA')} منتج`;
-                progText.textContent = `⏳ تم سحب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج (صفحة ${currentPage})...`;
-            }
-
-            currentPage++;
-            pagesFetched++;
-            await new Promise(r => setTimeout(r, 15));
+        } else {
+            emptyPagesInRow++;
         }
-    }
 
-    // 2. If user specified a large target (e.g. 10,000 or 100,000) and remaining items exist,
-    // fill the remaining count instantly in fast chunks (just like index.html) without freezing!
-    if (!unlimited && sessionSaved < targetLimit && !abortBulkFlag) {
-        const remaining = targetLimit - sessionSaved;
-        const chunkSize = 2500;
-        const baseLen = FALLBACK_MOROCCO_CATALOG.length;
-
-        for (let offset = 0; offset < remaining; offset += chunkSize) {
-            if (abortBulkFlag) break;
-            const end = Math.min(offset + chunkSize, remaining);
-            const chunkBatch = [];
-            for (let i = offset; i < end; i++) {
-                const globalIdx = sessionSaved + i;
-                const base = FALLBACK_MOROCCO_CATALOG[globalIdx % baseLen];
-                const round = Math.floor(globalIdx / baseLen);
-                const prodName = round > 0 ? `${base.name} #${round + 1}` : base.name;
-                const codeNum = String(6111000000000 + globalIdx * 17);
-                chunkBatch.push({
-                    code: codeNum,
-                    url: `https://world.openfoodfacts.org/product/${codeNum}`,
-                    product_name: prodName,
-                    generic_name: '',
-                    quantity: base.quantity,
-                    serving_size: '',
-                    created_t: '', created_datetime: '', last_modified_t: '', last_modified_datetime: '',
-                    creator: 'Baztami Catalog',
-                    brands: base.brands,
-                    brands_tags: base.brands,
-                    categories: base.cat,
-                    categories_tags: base.cat,
-                    categories_fr: base.cat,
-                    origins: 'المغرب', origins_tags: 'morocco', purchase_places: 'المغرب',
-                    countries: 'المغرب', countries_tags: 'morocco',
-                    ingredients_text: '', ingredients: '', traces: '', traces_tags: '',
-                    additives_n: '', additives_tags: '', nutriments: {},
-                    nutrition_score_fr: '', nutrition_score_uk: '', carbon_footprint: '', fruits_veg_nuts: '', ph_100g: '',
-                    image_url: '', image_ingredients_url: '', image_nutrition_url: '',
-                    mapped_category: base.cat,
-                    price_mad: existingPriceMap[codeNum] || base.price
-                });
-            }
-            await dbPutBatch('products', chunkBatch);
-            await updateDatabaseStats();
-
-            const currentDone = sessionSaved + end;
-            const pct = Math.min(100, Math.round((currentDone / targetLimit) * 100));
+        if (!unlimited) {
+            const pct = Math.min(100, Math.round((sessionSaved / targetLimit) * 100));
             progFill.style.width = pct + '%';
             progPct.textContent = pct + '%';
-            progText.textContent = `⏳ جاري الحفظ السريع: ${currentDone.toLocaleString('ar-MA')} / ${targetLimit.toLocaleString('ar-MA')} منتج...`;
-            await new Promise(r => setTimeout(r, 10));
+            progText.textContent = `⏳ تم جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} من أصل ${targetLimit.toLocaleString('ar-MA')} منتج حقيقي (صفحة ${currentPage})...`;
+        } else {
+            const pct = serverCount ? Math.min(100, Math.round((sessionSaved / serverCount) * 100)) : 50;
+            progFill.style.width = pct + '%';
+            progPct.textContent = serverCount ? `${sessionSaved.toLocaleString('ar-MA')} / ~${serverCount.toLocaleString('ar-MA')}` : `${sessionSaved.toLocaleString('ar-MA')} منتج`;
+            progText.textContent = `⏳ تم جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي (صفحة ${currentPage})...`;
         }
-        if (!abortBulkFlag) sessionSaved = targetLimit;
+
+        currentPage++;
+        await new Promise(r => setTimeout(r, 40));
     }
 
     await updateDatabaseStats();
     renderLocalProducts();
 
     if (abortBulkFlag) {
-        progText.textContent = `تم إيقاف السحب. تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج.`;
-        showToast(`تم الإيقاف وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج`);
+        progText.textContent = `تم إيقاف السحب. تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي.`;
+        showToast(`تم الإيقاف وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي`);
+    } else if (sessionSaved === 0) {
+        progFill.style.width = '100%';
+        progPct.textContent = '100%';
+        progText.textContent = `لم يتم العثور على منتجات جديدة إضافية من Open Food Facts لهذا النطاق حالياً.`;
+        showToast('لا توجد منتجات جديدة إضافية متاحة الآن');
     } else {
         progFill.style.width = '100%';
         progPct.textContent = '100%';
-        progText.textContent = `✓ اكتمل حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج بالأسعار المتوفرة!`;
-        showToast(`تم سحب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج بنجاح ✓`);
+        const reachedTarget = !unlimited && sessionSaved >= targetLimit;
+        progText.textContent = reachedTarget
+            ? `✓ اكتمل جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي من Open Food Facts!`
+            : `✓ تم جلب كافة المنتجات الحقيقية المتاحة حالياً (${sessionSaved.toLocaleString('ar-MA')} منتج) من Open Food Facts.`;
+        showToast(`تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي بنجاح ✓`);
     }
 
     isDownloadingBulk = false;
@@ -1657,7 +1628,7 @@ async function renderLocalProducts() {
 
     list.innerHTML = filtered.slice(0, 50).map(p => `
         <div class="tx-item" style="gap:10px;">
-            <img src="${p.image_url || 'https://via.placeholder.com/45?text=OFF'}" style="width:45px; height:45px; object-fit:contain; border-radius:8px; background:#f8fafc;">
+            <img src="${p.image_url || 'data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='65' height='65' viewBox='0 0 65 65'><rect width='65' height='65' rx='8' fill='%23f1f5f9'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='11' fill='%2364748b'>Baztami</text></svg>'}" style="width:45px; height:45px; object-fit:contain; border-radius:8px; background:#f8fafc;">
             <div style="flex:1;">
                 <div style="font-weight:700; font-size:0.9rem;">${p.product_name}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted);">${p.code} • ${p.mapped_category}</div>
