@@ -83,12 +83,19 @@
         /* Wallets Grid */
         .wallets-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
         .wallet-box {
-            min-width: 150px; background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            min-width: 170px; background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
             color: white; padding: 14px; border-radius: 14px; flex-shrink: 0;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
         }
         .wallet-box.main { background: linear-gradient(135deg, #059669 0%, #10b981 100%); }
-        .wallet-name { font-size: 0.85rem; opacity: 0.9; }
-        .wallet-balance { font-size: 1.3rem; font-weight: 800; margin-top: 6px; }
+        .wallet-name { font-size: 0.85rem; opacity: 0.92; font-weight: 700; }
+        .wallet-balance { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+        .wallet-actions { display: flex; gap: 6px; margin-top: 4px; }
+        .wallet-action-btn {
+            background: rgba(255, 255, 255, 0.2); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px; padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+        }
+        .wallet-action-btn.del { background: rgba(239, 68, 68, 0.85); border-color: rgba(255,255,255,0.2); }
         
         /* Scanner Area */
         #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 10px; }
@@ -423,15 +430,36 @@
             <div class="card-title">إنشاء محفظة جديدة</div>
             <div class="form-group">
                 <label>اسم المحفظة</label>
-                <input type="text" id="new-wallet-name">
+                <input type="text" id="new-wallet-name" placeholder="مثال: مصروف السوق">
             </div>
             <div class="form-group">
                 <label>الرصيد الافتتاحي (درهم)</label>
-                <input type="number" id="new-wallet-bal" value="0">
+                <input type="number" step="0.01" id="new-wallet-bal" value="0">
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-primary btn-sm" onclick="createWallet()">حفظ</button>
                 <button class="btn btn-outline btn-sm" onclick="toggleModal('modal-wallet')">إلغاء</button>
+            </div>
+        </div>
+
+        <div id="modal-edit-wallet" class="card hidden" style="border-color:var(--secondary); background:#f8fafc;">
+            <div class="card-title">
+                <span>✏️ تعديل المحفظة</span>
+                <button class="btn btn-outline btn-sm" onclick="closeEditWalletModal()">✕</button>
+            </div>
+            <input type="hidden" id="edit-wallet-id">
+            <div class="form-group">
+                <label>اسم المحفظة</label>
+                <input type="text" id="edit-wallet-name" placeholder="اسم المحفظة">
+            </div>
+            <div class="form-group">
+                <label>الرصيد الحالي (درهم)</label>
+                <input type="number" step="0.01" id="edit-wallet-bal" placeholder="0.00">
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="saveWalletEdit()">💾 حفظ التعديل</button>
+                <button id="btn-delete-wallet-in-edit" class="btn btn-danger btn-sm" onclick="deleteWalletFromEdit()">🗑 حذف المحفظة</button>
+                <button class="btn btn-outline btn-sm" onclick="closeEditWalletModal()">إلغاء</button>
             </div>
         </div>
 
@@ -443,7 +471,7 @@
             </div>
             <div class="form-group">
                 <label>المبلغ (درهم)</label>
-                <input type="number" id="dep-amount" placeholder="0.00">
+                <input type="number" step="0.01" id="dep-amount" placeholder="0.00">
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-secondary btn-sm" onclick="depositMoney()">إضافة</button>
@@ -465,7 +493,7 @@
             </div>
             <div class="form-group">
                 <label>المبلغ المحول (درهم)</label>
-                <input type="number" id="tr-amount" placeholder="0.00">
+                <input type="number" step="0.01" id="tr-amount" placeholder="0.00">
             </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-warning btn-sm" onclick="transferMoney()">تأكيد التحويل</button>
@@ -1041,7 +1069,7 @@ let appData = {
     wallets: [],
     transactions: [],
     tags: ['تدبير', 'تبذير'],
-    prices: {} // barcode -> user's own custom price
+    prices: {}
 };
 
 let html5QrCode = null;
@@ -1060,6 +1088,12 @@ function hasValidPrice(val) {
     if (val === undefined || val === null || val === '') return null;
     const num = parseFloat(String(val).replace(',', '.'));
     return Number.isFinite(num) && num > 0 ? Number(num.toFixed(2)) : null;
+}
+
+function parseValidAmount(val) {
+    if (val === undefined || val === null || val === '') return null;
+    const num = parseFloat(String(val).replace(',', '.'));
+    return Number.isFinite(num) ? Number(num.toFixed(2)) : null;
 }
 
 // ==================== NUTRITION, VITAMINS, INGREDIENTS & HEALTH SCORE ENGINE ====================
@@ -1102,7 +1136,6 @@ function extractVitaminsAndMinerals(nutriments) {
         }
     }
 
-    // فحص أي مفاتيح إضافية تبدأ بـ vitamin- أو vitamins- لم تُغطَّ
     for (const [k, val] of Object.entries(n)) {
         if (!/^vitamins?-/i.test(k)) continue;
         if (/_unit$/i.test(k)) continue;
@@ -1826,19 +1859,31 @@ function toggleModal(id) {
     document.getElementById(id).classList.toggle('hidden');
 }
 
-// ==================== WALLETS MANAGEMENT ====================
+// ==================== WALLETS MANAGEMENT (CREATE, EDIT, DELETE, DEPOSIT, TRANSFER) ====================
 function renderWallets() {
     const list = document.getElementById('wallets-list');
     list.innerHTML = '';
     const selects = ['dep-wallet', 'tr-from', 'tr-to', 'buy-wallet'];
     selects.forEach(s => document.getElementById(s).innerHTML = '');
 
+    if (!Array.isArray(appData.wallets) || appData.wallets.length === 0) {
+        appData.wallets = [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }];
+    }
+
     appData.wallets.forEach(w => {
+        const safeId = String(w.id).replace(/'/g, "");
+        const canDelete = !w.isMain && appData.wallets.length > 1;
         const div = document.createElement('div');
         div.className = 'wallet-box' + (w.isMain ? ' main' : '');
         div.innerHTML = `
-            <div class="wallet-name">${w.name}</div>
-            <div class="wallet-balance">${Number(w.balance).toFixed(2)} د.م</div>
+            <div>
+                <div class="wallet-name">${w.name} ${w.isMain ? '★' : ''}</div>
+                <div class="wallet-balance">${Number(w.balance).toFixed(2)} د.م</div>
+            </div>
+            <div class="wallet-actions">
+                <button type="button" class="wallet-action-btn" onclick="openEditWalletModal('${safeId}')">✏️ تعديل</button>
+                ${canDelete ? `<button type="button" class="wallet-action-btn del" onclick="deleteWallet('${safeId}')">🗑 حذف</button>` : ''}
+            </div>
         `;
         list.appendChild(div);
 
@@ -1853,8 +1898,9 @@ function renderWallets() {
 
 function createWallet() {
     const name = document.getElementById('new-wallet-name').value.trim();
-    const bal = parseFloat(document.getElementById('new-wallet-bal').value) || 0;
+    const bal = parseValidAmount(document.getElementById('new-wallet-bal').value);
     if (!name) return showToast('أدخل اسم المحفظة');
+    if (bal === null || bal < 0) return showToast('أدخل رصيداً افتتاحياً صحيحاً');
 
     appData.wallets.push({
         id: 'w_' + Date.now(),
@@ -1870,6 +1916,78 @@ function createWallet() {
     showToast('تم إنشاء المحفظة بنجاح');
 }
 
+function openEditWalletModal(walletId) {
+    const wallet = appData.wallets.find(w => w.id === walletId);
+    if (!wallet) return showToast('المحفظة غير موجودة');
+
+    document.getElementById('edit-wallet-id').value = wallet.id;
+    document.getElementById('edit-wallet-name').value = wallet.name;
+    document.getElementById('edit-wallet-bal').value = Number(wallet.balance).toFixed(2);
+
+    const delBtn = document.getElementById('btn-delete-wallet-in-edit');
+    if (delBtn) {
+        if (!wallet.isMain && appData.wallets.length > 1) delBtn.classList.remove('hidden');
+        else delBtn.classList.add('hidden');
+    }
+
+    const editCard = document.getElementById('modal-edit-wallet');
+    editCard.classList.remove('hidden');
+    editCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeEditWalletModal() {
+    document.getElementById('modal-edit-wallet').classList.add('hidden');
+    document.getElementById('edit-wallet-id').value = '';
+}
+
+function saveWalletEdit() {
+    const walletId = document.getElementById('edit-wallet-id').value;
+    const newName = document.getElementById('edit-wallet-name').value.trim();
+    const newBal = parseValidAmount(document.getElementById('edit-wallet-bal').value);
+
+    if (!newName) return showToast('أدخل اسم المحفظة');
+    if (newBal === null || newBal < 0) return showToast('أدخل رصيداً صحيحاً (0 أو أكثر)');
+
+    const wallet = appData.wallets.find(w => w.id === walletId);
+    if (!wallet) return showToast('المحفظة غير موجودة');
+
+    const oldName = wallet.name;
+    wallet.name = newName;
+    wallet.balance = newBal;
+
+    if (oldName !== newName) {
+        appData.transactions.forEach(tx => {
+            if (tx.walletId === walletId) tx.walletName = newName;
+        });
+    }
+
+    saveUserData();
+    renderWallets();
+    renderRecentTransactions();
+    closeEditWalletModal();
+    showToast('تم تحديث بيانات المحفظة والرصيد بنجاح ✓');
+}
+
+function deleteWallet(walletId) {
+    const wallet = appData.wallets.find(w => w.id === walletId);
+    if (!wallet) return showToast('المحفظة غير موجودة');
+    if (wallet.isMain) return showToast('لا يمكن حذف المحفظة الرئيسية؛ يمكنك تعديل اسمها أو رصيدها');
+    if (appData.wallets.length <= 1) return showToast('يجب الإبقاء على محفظة واحدة على الأقل');
+
+    if (!confirm(`هل أنت متأكد من حذف محفظة "${wallet.name}" (${Number(wallet.balance).toFixed(2)} د.م)؟`)) return;
+
+    appData.wallets = appData.wallets.filter(w => w.id !== walletId);
+    saveUserData();
+    renderWallets();
+    closeEditWalletModal();
+    showToast('تم حذف المحفظة بنجاح');
+}
+
+function deleteWalletFromEdit() {
+    const walletId = document.getElementById('edit-wallet-id').value;
+    if (walletId) deleteWallet(walletId);
+}
+
 function depositMoney() {
     const wId = document.getElementById('dep-wallet').value;
     const amt = parseFloat(document.getElementById('dep-amount').value);
@@ -1877,7 +1995,7 @@ function depositMoney() {
 
     const wallet = appData.wallets.find(w => w.id === wId);
     if (wallet) {
-        wallet.balance += amt;
+        wallet.balance = Number((Number(wallet.balance) + amt).toFixed(2));
         saveUserData();
         renderWallets();
         document.getElementById('dep-amount').value = '';
@@ -1899,8 +2017,8 @@ function transferMoney() {
 
     if (fromW.balance < amt) return showToast('رصيد المحفظة المرسلة غير كافٍ');
 
-    fromW.balance -= amt;
-    toW.balance += amt;
+    fromW.balance = Number((Number(fromW.balance) - amt).toFixed(2));
+    toW.balance = Number((Number(toW.balance) + amt).toFixed(2));
     saveUserData();
     renderWallets();
     document.getElementById('tr-amount').value = '';
@@ -2122,7 +2240,7 @@ async function toggleFlash() {
     }
 }
 
-// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP (LOCAL ONLY UNLESS PRICED/BOUGHT) ====================
+// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP ====================
 function extractPriceFromOFF(p) {
     if (!p || typeof p !== 'object') return '';
     const candidates = [
@@ -2527,7 +2645,7 @@ async function enrichProductsWithOpenPrices(products) {
     return products;
 }
 
-// ==================== BULK DOWNLOAD (STORED LOCALLY ONLY) ====================
+// ==================== BULK DOWNLOAD ====================
 let isDownloadingBulk = false;
 let abortBulkFlag = false;
 
@@ -2916,7 +3034,7 @@ async function loadProductToBuy(code) {
     await selectLocalProduct(code);
 }
 
-// ==================== PURCHASE CONFIRMATION (PUBLISHES TO SHARED CATALOG WITH NUTRITION & HEALTH) ====================
+// ==================== PURCHASE CONFIRMATION ====================
 async function confirmPurchase() {
     const barcode = document.getElementById('prod-barcode').value.trim();
     const name = document.getElementById('buy-name').value.trim();
@@ -2935,7 +3053,7 @@ async function confirmPurchase() {
     if (!wallet) return showToast('اختر محفظة صالحة');
     if (wallet.balance < totalCost) return showToast('رصيد المحفظة المختارة غير كافٍ!');
 
-    wallet.balance -= totalCost;
+    wallet.balance = Number((Number(wallet.balance) - totalCost).toFixed(2));
 
     const prodCode = barcode || ('MANUAL_' + Date.now());
     const unitPriceRounded = Number(price.toFixed(2));
