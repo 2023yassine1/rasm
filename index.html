@@ -55,6 +55,7 @@
         .btn-secondary { background: var(--secondary); color: white; }
         .btn-danger { background: var(--danger); color: white; }
         .btn-warning { background: var(--warning); color: white; }
+        .btn-info { background: #0ea5e9; color: white; }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
         .btn-sm { padding: 7px 12px; font-size: 0.85rem; width: auto; }
         
@@ -123,11 +124,28 @@
         }
         .nutri-cell {
             background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
-            padding: 6px 8px; display: flex; justify-content: space-between;
+            padding: 6px 8px; display: flex; justify-content: space-between; gap: 6px;
         }
         .health-notes {
             margin-top: 8px; font-size: 0.76rem; color: #334155;
             display: flex; flex-direction: column; gap: 4px;
+        }
+
+        /* Product Details Modal Sections */
+        .detail-section {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+            padding: 10px 12px; margin-bottom: 10px;
+        }
+        .detail-section-title {
+            font-size: 0.85rem; font-weight: 800; color: #0f172a; margin-bottom: 6px;
+        }
+        .detail-meta-list {
+            display: grid; grid-template-columns: 1fr; gap: 5px; font-size: 0.78rem;
+        }
+        .detail-meta-row {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 6px 8px; display: flex; justify-content: space-between; gap: 8px;
+            word-break: break-word;
         }
         
         /* Consensus Hint Box */
@@ -251,10 +269,10 @@
             font-size: 0.78rem; color: var(--text-muted); font-weight: 600;
         }
         .market-actions {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px;
         }
         .market-actions button {
-            padding: 6px 4px; font-size: 0.75rem; border-radius: 8px;
+            padding: 6px 3px; font-size: 0.72rem; border-radius: 8px;
         }
         .modal-backdrop {
             position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
@@ -501,7 +519,7 @@
                 </div>
             </div>
 
-            <!-- Nutrition, Ingredients & Health Score Box (Stored locally from OFF; shared only on price/purchase) -->
+            <!-- Nutrition, Ingredients & Health Score Box -->
             <div id="health-nutrition-box" class="health-card hidden"></div>
 
             <div class="form-group">
@@ -668,7 +686,7 @@
 
         <div class="card">
             <div class="card-title">
-                <span>تصفح المنتجات المحلية (تعديل وحذف)</span>
+                <span>تصفح المنتجات المحلية (تفاصيل، تعديل وحذف)</span>
                 <span id="local-filtered-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;"></span>
             </div>
             <input type="text" id="local-db-filter" placeholder="ابحث في القاعدة المحلية بالاسم أو الباركود أو العلامة..." oninput="renderLocalProducts()" style="margin-bottom:8px;">
@@ -835,6 +853,18 @@
         </div>
 
         <div id="catalog-grid" class="market-grid"></div>
+    </div>
+
+    <!-- MODAL FOR FULL PRODUCT DETAILS (INGREDIENTS, CALORIES, SUGAR, PROTEIN, VITAMINS & MORE) -->
+    <div id="product-details-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeProductDetailsModal()">
+        <div class="modal-dialog">
+            <div class="card-title">
+                <span>📋 تفاصيل المنتج والقيم الغذائية</span>
+                <button class="btn btn-outline btn-sm" onclick="closeProductDetailsModal()">✕</button>
+            </div>
+            <div id="product-details-body"></div>
+            <div id="product-details-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;"></div>
+        </div>
     </div>
 
     <!-- MODAL FOR EDITING PRODUCT FROM CATALOG -->
@@ -1032,7 +1062,64 @@ function hasValidPrice(val) {
     return Number.isFinite(num) && num > 0 ? Number(num.toFixed(2)) : null;
 }
 
-// ==================== NUTRITION, INGREDIENTS & HEALTH SCORE ENGINE ====================
+// ==================== NUTRITION, VITAMINS, INGREDIENTS & HEALTH SCORE ENGINE ====================
+const VITAMIN_AND_MINERAL_SPECS = [
+    { label: 'فيتامين A', keys: ['vitamin-a_100g', 'vitamin-a'], defaultUnit: 'µg' },
+    { label: 'فيتامين C', keys: ['vitamin-c_100g', 'vitamin-c'], defaultUnit: 'mg' },
+    { label: 'فيتامين D', keys: ['vitamin-d_100g', 'vitamin-d'], defaultUnit: 'µg' },
+    { label: 'فيتامين E', keys: ['vitamin-e_100g', 'vitamin-e'], defaultUnit: 'mg' },
+    { label: 'فيتامين K', keys: ['vitamin-k_100g', 'vitamin-k'], defaultUnit: 'µg' },
+    { label: 'فيتامين B1', keys: ['vitamin-b1_100g', 'vitamin-b1'], defaultUnit: 'mg' },
+    { label: 'فيتامين B2', keys: ['vitamin-b2_100g', 'vitamin-b2'], defaultUnit: 'mg' },
+    { label: 'فيتامين B6', keys: ['vitamin-b6_100g', 'vitamin-b6'], defaultUnit: 'mg' },
+    { label: 'فيتامين B9 (فولات)', keys: ['vitamin-b9_100g', 'vitamin-b9'], defaultUnit: 'µg' },
+    { label: 'فيتامين B12', keys: ['vitamin-b12_100g', 'vitamin-b12'], defaultUnit: 'µg' },
+    { label: 'الكالسيوم', keys: ['calcium_100g', 'calcium'], defaultUnit: 'mg' },
+    { label: 'الحديد', keys: ['iron_100g', 'iron'], defaultUnit: 'mg' },
+    { label: 'المغنيسيوم', keys: ['magnesium_100g', 'magnesium'], defaultUnit: 'mg' },
+    { label: 'الزنك', keys: ['zinc_100g', 'zinc'], defaultUnit: 'mg' },
+    { label: 'البوتاسيوم', keys: ['potassium_100g', 'potassium'], defaultUnit: 'mg' },
+    { label: 'الفوسفور', keys: ['phosphorus_100g', 'phosphorus'], defaultUnit: 'mg' }
+];
+
+function extractVitaminsAndMinerals(nutriments) {
+    const n = (nutriments && typeof nutriments === 'object') ? nutriments : {};
+    const found = [];
+
+    for (const spec of VITAMIN_AND_MINERAL_SPECS) {
+        for (const key of spec.keys) {
+            if (n[key] !== undefined && n[key] !== null && n[key] !== '') {
+                const rawVal = n[key];
+                const numVal = parseFloat(String(rawVal).replace(',', '.'));
+                const baseKey = key.replace(/_100g$/, '');
+                const unit = n[baseKey + '_unit'] || n[key + '_unit'] || spec.defaultUnit;
+                const displayVal = Number.isFinite(numVal)
+                    ? `${Number(numVal.toFixed(3))} ${unit}`
+                    : `${rawVal} ${unit}`;
+                found.push({ label: spec.label, value: displayVal });
+                break;
+            }
+        }
+    }
+
+    // فحص أي مفاتيح إضافية تبدأ بـ vitamin- أو vitamins- لم تُغطَّ
+    for (const [k, val] of Object.entries(n)) {
+        if (!/^vitamins?-/i.test(k)) continue;
+        if (/_unit$/i.test(k)) continue;
+        if (val === undefined || val === null || val === '') continue;
+        const already = found.some(item => k.toLowerCase().includes(item.label.toLowerCase()));
+        if (already) continue;
+        const numVal = parseFloat(String(val).replace(',', '.'));
+        const unit = n[k.replace(/_100g$/, '') + '_unit'] || 'mg';
+        found.push({
+            label: k.replace(/_100g$/i, '').replace(/[-_]+/g, ' '),
+            value: Number.isFinite(numVal) ? `${Number(numVal.toFixed(3))} ${unit}` : String(val)
+        });
+    }
+
+    return found;
+}
+
 function computeHealthProfile(prod) {
     const n = (prod && prod.nutriments && typeof prod.nutriments === 'object') ? prod.nutriments : {};
     const gradeRaw = String(prod?.nutriscore_grade || prod?.nutrition_score_fr || '').trim().toLowerCase();
@@ -1054,11 +1141,14 @@ function computeHealthProfile(prod) {
     };
 
     const sugars = getNum('sugars_100g', 'sugars');
+    const fat = getNum('fat_100g', 'fat');
     const satFat = getNum('saturated-fat_100g', 'saturated_fat_100g', 'saturated-fat');
+    const carbs = getNum('carbohydrates_100g', 'carbohydrates');
     const salt = getNum('salt_100g', 'salt');
     const fiber = getNum('fiber_100g', 'fiber');
     const proteins = getNum('proteins_100g', 'proteins');
     const energyKcal = getNum('energy-kcal_100g', 'energy-kcal');
+    const vitaminsList = extractVitaminsAndMinerals(n);
 
     let score = 70;
     const notes = [];
@@ -1133,7 +1223,7 @@ function computeHealthProfile(prod) {
     }
 
     const hasIngredients = Boolean(prod?.ingredients_text && String(prod.ingredients_text).trim());
-    const hasNutriments = [energyKcal, sugars, satFat, salt, fiber, proteins].some(v => v !== null);
+    const hasNutriments = [energyKcal, sugars, satFat, fat, carbs, salt, fiber, proteins].some(v => v !== null) || vitaminsList.length > 0;
     const hasData = hasIngredients || hasNutriments || Boolean(gradeRaw) || Boolean(novaNum);
 
     return {
@@ -1147,10 +1237,13 @@ function computeHealthProfile(prod) {
         nova: novaNum ? `NOVA ${novaNum}` : 'غير متوفر',
         additivesCount,
         ingredientsText: prod?.ingredients_text ? String(prod.ingredients_text).trim() : '',
+        vitamins: vitaminsList,
         nutrients: {
             energyKcal: energyKcal !== null ? `${energyKcal} kcal` : '-',
             sugars: sugars !== null ? `${sugars} g` : '-',
+            fat: fat !== null ? `${fat} g` : '-',
             satFat: satFat !== null ? `${satFat} g` : '-',
+            carbs: carbs !== null ? `${carbs} g` : '-',
             salt: salt !== null ? `${salt} g` : '-',
             fiber: fiber !== null ? `${fiber} g` : '-',
             proteins: proteins !== null ? `${proteins} g` : '-'
@@ -1174,6 +1267,15 @@ function renderHealthAndNutritionPanel(prod) {
         ? `<div class="health-notes">${hp.notes.map(n => `<div>• ${n}</div>`).join('')}</div>`
         : '';
 
+    const vitaminsHtml = hp.vitamins && hp.vitamins.length > 0
+        ? `<div style="margin-top:8px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:0.76rem;">
+               <strong style="color:#0f172a; display:block; margin-bottom:4px;">الفيتامينات والمعادن:</strong>
+               <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                   ${hp.vitamins.map(v => `<span style="background:#f1f5f9; padding:3px 7px; border-radius:6px;">${v.label}: <strong>${v.value}</strong></span>`).join('')}
+               </div>
+           </div>`
+        : '';
+
     const ingredientsHtml = hp.ingredientsText
         ? `<div style="margin-top:8px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:0.78rem; line-height:1.5;">
                <strong style="color:#0f172a;">المكونات:</strong> ${hp.ingredientsText}
@@ -1194,13 +1296,16 @@ function renderHealthAndNutritionPanel(prod) {
             <div class="health-meter-fill" style="width:${hp.score}%; background:${hp.barColor};"></div>
         </div>
         <div class="nutri-grid">
-            <div class="nutri-cell"><span>السعرات</span><strong>${hp.nutrients.energyKcal}</strong></div>
-            <div class="nutri-cell"><span>السكريات</span><strong>${hp.nutrients.sugars}</strong></div>
+            <div class="nutri-cell"><span>السعرات الحرارية</span><strong>${hp.nutrients.energyKcal}</strong></div>
+            <div class="nutri-cell"><span>السكر</span><strong>${hp.nutrients.sugars}</strong></div>
+            <div class="nutri-cell"><span>البروتينات</span><strong>${hp.nutrients.proteins}</strong></div>
+            <div class="nutri-cell"><span>الكربوهيدرات</span><strong>${hp.nutrients.carbs}</strong></div>
+            <div class="nutri-cell"><span>الدهون</span><strong>${hp.nutrients.fat}</strong></div>
             <div class="nutri-cell"><span>دهون مشبعة</span><strong>${hp.nutrients.satFat}</strong></div>
-            <div class="nutri-cell"><span>الملح</span><strong>${hp.nutrients.salt}</strong></div>
             <div class="nutri-cell"><span>الألياف</span><strong>${hp.nutrients.fiber}</strong></div>
-            <div class="nutri-cell"><span>البروتين</span><strong>${hp.nutrients.proteins}</strong></div>
+            <div class="nutri-cell"><span>الملح</span><strong>${hp.nutrients.salt}</strong></div>
         </div>
+        ${vitaminsHtml}
         ${ingredientsHtml}
         ${notesHtml}
         <div style="margin-top:6px; font-size:0.68rem; color:#64748b;">
@@ -1208,6 +1313,117 @@ function renderHealthAndNutritionPanel(prod) {
         </div>
     `;
     box.classList.remove('hidden');
+}
+
+// ==================== PRODUCT DETAILS MODAL ====================
+async function openProductDetailsModal(code) {
+    let prod = await dbGet('products', code);
+    if (!prod && navigator.onLine && /^\d+$/.test(String(code || '').trim())) {
+        showToast('جاري جلب تفاصيل المنتج من Open Food Facts...');
+        prod = await fetchProductFromOFF(code, null, null, true, false);
+    }
+    if (!prod) return showToast('تعذر العثور على تفاصيل المنتج');
+
+    if (!prod.health_profile) prod.health_profile = computeHealthProfile(prod);
+    const hp = prod.health_profile;
+    const effPrice = getEffectiveProductPrice(prod);
+    const consPrice = hasValidPrice(prod.consensus_price);
+    const curr = prod.price_currency || 'MAD';
+    const safeCode = String(prod.code).replace(/'/g, "");
+
+    const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Crect width=%2790%27 height=%2790%27 rx=%2712%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2713%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
+
+    const vitaminsBlock = hp.vitamins && hp.vitamins.length > 0
+        ? `<div class="nutri-grid">
+               ${hp.vitamins.map(v => `<div class="nutri-cell"><span>${v.label}</span><strong>${v.value}</strong></div>`).join('')}
+           </div>`
+        : `<div style="font-size:0.78rem; color:var(--text-muted);">لا توجد فيتامينات أو معادن مفصّلة مسجلة لهذا المنتج في Open Food Facts.</div>`;
+
+    const ingredientsBlock = hp.ingredientsText
+        ? `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:0.8rem; line-height:1.55;">${hp.ingredientsText}</div>`
+        : `<div style="font-size:0.78rem; color:var(--text-muted);">المكونات غير متوفرة في قاعدة بيانات Open Food Facts لهذا المنتج.</div>`;
+
+    const notesBlock = hp.notes && hp.notes.length > 0
+        ? `<div class="health-notes" style="margin-top:8px;">${hp.notes.map(n => `<div>• ${n}</div>`).join('')}</div>`
+        : '';
+
+    const extras = [
+        ['الباركود', prod.code || '-'],
+        ['العلامة التجارية', prod.brands || 'غير محدد'],
+        ['الكمية / الحصة', `${prod.quantity || '-'} ${prod.serving_size ? '• حصة: ' + prod.serving_size : ''}`],
+        ['الفئة', prod.mapped_category || 'مواد غذائية'],
+        ['الثمن المسجل', effPrice ? `${effPrice} ${curr}` : 'بدون سعر مسجل'],
+        ['الثمن المتداول', consPrice ? `${consPrice} ${curr}` : 'غير متوفر'],
+        ['آثار الحساسية', prod.traces || 'لا توجد آثار مسجلة'],
+        ['المضافات الغذائية', `${hp.additivesCount} ${prod.additives_tags ? '(' + prod.additives_tags + ')' : ''}`],
+        ['المصدر / البلد', `${prod.origins || prod.countries || 'غير محدد'}`]
+    ];
+
+    document.getElementById('product-details-body').innerHTML = `
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+            <img src="${prod.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:78px; height:78px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid var(--border); padding:4px;">
+            <div style="flex:1;">
+                <div style="font-weight:800; font-size:1rem; line-height:1.35;">${prod.product_name}</div>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${prod.brands || prod.code}</div>
+                <div style="margin-top:6px;">
+                    <span class="health-score-pill" style="background:${hp.badgeBg}; color:${hp.badgeColor};">
+                        صحة ${hp.score}% • ${hp.verdict}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="health-meter">
+            <div class="health-meter-fill" style="width:${hp.score}%; background:${hp.barColor};"></div>
+        </div>
+
+        <div class="detail-section">
+            <div class="detail-section-title">🔥 السعرات الحرارية والقيم الغذائية (لكل 100g)</div>
+            <div class="nutri-grid">
+                <div class="nutri-cell"><span>السعرات الحرارية</span><strong>${hp.nutrients.energyKcal}</strong></div>
+                <div class="nutri-cell"><span>السكر</span><strong>${hp.nutrients.sugars}</strong></div>
+                <div class="nutri-cell"><span>البروتينات</span><strong>${hp.nutrients.proteins}</strong></div>
+                <div class="nutri-cell"><span>الكربوهيدرات</span><strong>${hp.nutrients.carbs}</strong></div>
+                <div class="nutri-cell"><span>الدهون</span><strong>${hp.nutrients.fat}</strong></div>
+                <div class="nutri-cell"><span>دهون مشبعة</span><strong>${hp.nutrients.satFat}</strong></div>
+                <div class="nutri-cell"><span>الألياف</span><strong>${hp.nutrients.fiber}</strong></div>
+                <div class="nutri-cell"><span>الملح</span><strong>${hp.nutrients.salt}</strong></div>
+            </div>
+            <div style="margin-top:6px; font-size:0.74rem; color:var(--text-muted);">
+                Nutri-Score: <strong>${hp.grade}</strong> • درجة المعالجة: <strong>${hp.nova}</strong>
+            </div>
+            ${notesBlock}
+        </div>
+
+        <div class="detail-section">
+            <div class="detail-section-title">💊 الفيتامينات والمعادن</div>
+            ${vitaminsBlock}
+        </div>
+
+        <div class="detail-section">
+            <div class="detail-section-title">🧾 المكونات</div>
+            ${ingredientsBlock}
+        </div>
+
+        <div class="detail-section">
+            <div class="detail-section-title">ℹ️ معلومات إضافية</div>
+            <div class="detail-meta-list">
+                ${extras.map(([k, v]) => `<div class="detail-meta-row"><span>${k}</span><strong>${v}</strong></div>`).join('')}
+            </div>
+        </div>
+    `;
+
+    document.getElementById('product-details-actions').innerHTML = `
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="closeProductDetailsModal(); loadProductToBuy('${safeCode}')">🛒 شراء</button>
+        <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="closeProductDetailsModal(); editLocalProduct('${safeCode}')">✏️ تعديل</button>
+        <button class="btn btn-outline btn-sm" onclick="closeProductDetailsModal()">إغلاق</button>
+    `;
+
+    document.getElementById('product-details-modal').classList.remove('hidden');
+}
+
+function closeProductDetailsModal() {
+    document.getElementById('product-details-modal').classList.add('hidden');
 }
 
 // ==================== SMART PRICE CONSENSUS ENGINE ====================
@@ -1401,7 +1617,6 @@ async function enterApplication(username, uid) {
         refreshAllUI();
 
         if (navigator.onLine) {
-            // جلب المنتجات المشتراة/المسعّرة فقط من القاعدة المشتركة وحفظها محلياً (مع قيمها الغذائية ومؤشراتها)
             await pullSharedPricedProductsToLocal(true);
             startLiveSharedCatalogListener();
 
@@ -2040,7 +2255,6 @@ async function fetchJSONFast(urls, timeoutMs = 7000) {
     return null;
 }
 
-// جلب من Open Food Facts يُحفظ محلياً فقط (ولا يُرفع إلى القاعدة المشتركة إلا عند تعديل الثمن أو الشراء)
 async function fetchProductFromOFF(barcode, customPrice = null, customCat = null, silent = false, publishShared = false) {
     const cleanCode = String(barcode).replace(/\D/g, '').trim();
     if (!cleanCode) return null;
@@ -2136,7 +2350,6 @@ async function selectAndStoreLiveOFF(code) {
     const item = liveOffSuggestionsCache[code];
     if (!item) return;
     item.health_profile = computeHealthProfile(item);
-    // حفظ محلي فقط من Open Food Facts
     await dbPut('products', item);
     updateDatabaseStats();
     document.getElementById('prod-barcode').value = item.code;
@@ -2180,7 +2393,6 @@ async function lookupProduct() {
             const data = await fetchJSONFast(searchUrls, 5500);
             if (data && data.products && data.products.length > 0) {
                 const normalized = normalizeOFFProduct(data.products[0]);
-                // حفظ محلي فقط من Open Food Facts
                 await dbPut('products', normalized);
                 updateDatabaseStats();
                 displaySelectedProduct(normalized, 'تم الجلب وحفظ القيم الغذائية محلياً');
@@ -2467,7 +2679,6 @@ async function startBulkDownload(unlimited = false) {
             if (shouldFetchPrices) {
                 await enrichProductsWithOpenPrices(batch);
             }
-            // تخزين محلي فقط في IndexedDB دون رفع منتجات Open Food Facts إلى القاعدة المشتركة
             await dbPutBatch('products', batch);
             await updateDatabaseStats();
         } else {
@@ -2569,6 +2780,7 @@ async function renderLocalProducts() {
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
                     <button class="btn btn-primary btn-sm" style="padding:3px 9px; font-size:0.75rem;" onclick="loadProductToBuy('${safeCode}')">🛒 شراء</button>
                     <button class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.75rem;" onclick="editLocalProduct('${safeCode}')">✏️ تعديل</button>
+                    <button class="btn btn-info btn-sm" style="padding:3px 9px; font-size:0.75rem;" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
                     <button class="btn btn-danger btn-sm" style="padding:3px 9px; font-size:0.75rem;" onclick="deleteLocalProduct('${safeCode}')">🗑 حذف</button>
                 </div>
             </div>
@@ -2677,7 +2889,6 @@ async function saveLocalProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    // يُرفع إلى القاعدة المشتركة فقط إذا تم إدخال أو تعديل الثمن
     if (validP !== null) {
         await submitPriceVoteAndPublishProduct(prod, validP);
         showToast('تم حفظ الثمن ورفع المنتج مع قيمه الغذائية ومؤشراته إلى القاعدة المشتركة ✓');
@@ -2746,7 +2957,6 @@ async function confirmPurchase() {
     prodRecord.health_profile = computeHealthProfile(prodRecord);
 
     await dbPut('products', prodRecord);
-    // رفع المنتج المشترى إلى القاعدة المشتركة بكامل قيمه الغذائية ومؤشراته
     await submitPriceVoteAndPublishProduct(prodRecord, unitPriceRounded);
 
     if (!navigator.onLine && barcode && /^\d+$/.test(barcode)) {
@@ -3027,13 +3237,13 @@ async function renderCatalogGrid() {
             : `<div class="market-price no-price">حدد السعر</div>`;
         return `
         <div class="market-card">
-            <div class="market-img-wrap" onclick="openCatalogEditModal('${safeCode}')" style="cursor:pointer;">
+            <div class="market-img-wrap" onclick="openProductDetailsModal('${safeCode}')" style="cursor:pointer;">
                 <span class="market-cat-badge">${p.mapped_category || 'مواد غذائية'}</span>
                 <img src="${p.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.product_name}">
             </div>
             <div class="market-body">
                 <div>
-                    <div class="market-title" onclick="openCatalogEditModal('${safeCode}')" style="cursor:pointer;">${p.product_name}</div>
+                    <div class="market-title" onclick="openProductDetailsModal('${safeCode}')" style="cursor:pointer;">${p.product_name}</div>
                     <div class="market-brand">${p.brands || p.code} • صحة ${hp.score}%</div>
                 </div>
                 <div>
@@ -3041,6 +3251,7 @@ async function renderCatalogGrid() {
                     <div class="market-actions">
                         <button class="btn btn-primary" onclick="loadProductToBuy('${safeCode}')">🛒 شراء</button>
                         <button class="btn btn-secondary" onclick="openCatalogEditModal('${safeCode}')">✏️ تعديل</button>
+                        <button class="btn btn-info" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
                     </div>
                 </div>
             </div>
@@ -3153,10 +3364,9 @@ async function saveCatalogProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    // يُرفع إلى القاعدة المشتركة فقط إذا تم إدخال أو تعديل الثمن
     if (validP !== null) {
         await submitPriceVoteAndPublishProduct(prod, validP);
-        showToast('تم حفظ الثمن ومشاركة المنتج مع قيمه الغذائية ومؤشراته في القاعدة المشتركة ✓');
+        showToast('تم حفظ الثمن ومشاركته مع القيم الغذائية ومؤشراته في القاعدة المشتركة ✓');
     } else {
         showToast('تم حفظ التعديل محلياً ✓');
     }
@@ -3232,7 +3442,6 @@ function getCurrentFirebaseUid() {
     return (fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) || window.baztamiAuthUid || localStorage.getItem('baztami_auth_uid');
 }
 
-// استخراج سجل المنتج المشترك شاملاً القيم الغذائية والمكونات والمؤشرات الصحية ونسبة الصحة
 function extractSharedPricedRecord(rawItem) {
     if (!rawItem || typeof rawItem !== 'object') return null;
     const code = String(rawItem.code || '').trim();
@@ -3371,7 +3580,6 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
     }
 }
 
-// نشر المنتج إلى القاعدة المشتركة فقط عند تعديل/إدخال الثمن أو الشراء، مع كافة القيم الغذائية والمؤشرات
 async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) {
     const validP = hasValidPrice(priceVal);
     if (!prod || !prod.code || validP === null) return false;
@@ -3477,7 +3685,6 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
     }
 }
 
-// مزامنة القاعدة المشتركة تشمل فقط المنتجات التي اشترى المستخدم أو عدّل ثمنها
 async function syncPricedOrPurchasedProductsToSharedCatalog() {
     if (!db || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
     try {
