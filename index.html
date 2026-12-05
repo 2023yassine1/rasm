@@ -50,6 +50,7 @@
             justify-content: center; gap: 8px; transition: opacity 0.2s;
         }
         .btn:active { opacity: 0.8; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: white; }
         .btn-secondary { background: var(--secondary); color: white; }
         .btn-danger { background: var(--danger); color: white; }
@@ -65,7 +66,7 @@
         }
         .status-badge {
             font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; font-weight: 700;
-            display: inline-flex; align-items: center; gap: 5px;
+            display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
         }
         .status-online { background: #d1fae5; color: #065f46; }
         .status-offline { background: #fee2e2; color: #991b1b; }
@@ -218,7 +219,6 @@
         .market-actions button {
             padding: 6px 4px; font-size: 0.75rem; border-radius: 8px;
         }
-        /* Floating Modal Overlay for Catalog Edit */
         .modal-backdrop {
             position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
             z-index: 250; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -227,10 +227,9 @@
             background: #fff; border-radius: 18px; padding: 18px; width: 100%; max-width: 440px;
             max-height: 90vh; overflow-y: auto; box-shadow: 0 15px 35px rgba(0,0,0,0.22);
         }
-
     </style>
 
-    <!-- Firebase SDK (Compat for smooth single-file HTML execution) + ES Module config -->
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -261,7 +260,6 @@
             try { window.__baztamiAnalytics = getAnalytics(app); } catch (_) {}
         }
     </script>
-
 </head>
 <body>
 
@@ -302,7 +300,7 @@
             </div>
             <div class="form-group">
                 <label>كلمة السر</label>
-                <input type="password" id="reg-pass" placeholder="اختر كلمة سر قوية">
+                <input type="password" id="reg-pass" placeholder="اختر كلمة سر قوية (6 أحرف فأكثر)">
             </div>
             <div class="form-group">
                 <label>سؤال الأمان (لاستعادة كلمة السر)</label>
@@ -370,11 +368,10 @@
             </div>
         </div>
 
-        <!-- Add Wallet Form -->
         <div id="modal-wallet" class="card hidden" style="border-color:var(--primary);">
             <div class="card-title">إنشاء محفظة جديدة</div>
             <div class="form-group">
-                <label>اسم المحفظة (مثال: البنك، مصروف الجيب، الادخار)</label>
+                <label>اسم المحفظة</label>
                 <input type="text" id="new-wallet-name">
             </div>
             <div class="form-group">
@@ -387,7 +384,6 @@
             </div>
         </div>
 
-        <!-- Deposit Form -->
         <div id="modal-deposit" class="card hidden" style="border-color:var(--secondary);">
             <div class="card-title">إضافة رصيد لمحفظة</div>
             <div class="form-group">
@@ -404,7 +400,6 @@
             </div>
         </div>
 
-        <!-- Transfer Form -->
         <div id="modal-transfer" class="card hidden" style="border-color:var(--warning);">
             <div class="card-title">تحويل الأموال بين محفظتين</div>
             <div class="grid-2">
@@ -427,7 +422,6 @@
             </div>
         </div>
 
-        <!-- Recent Transactions -->
         <div class="card">
             <div class="card-title">آخر المصاريف المسجلة</div>
             <div id="recent-tx-list"></div>
@@ -442,13 +436,12 @@
                 <button id="btn-flash" class="btn btn-outline btn-sm hidden" onclick="toggleFlash()">🔦 فلاش</button>
             </div>
 
-            <!-- Camera Controls -->
             <div class="scanner-controls">
                 <button class="btn btn-primary btn-sm" onclick="startScanner()">📷 فتح الكاميرا</button>
                 <button class="btn btn-danger btn-sm" onclick="stopScanner()">⏹ إيقاف</button>
             </div>
             <div class="form-group">
-                <label>حجم/دقة المسح (للأرقام الصغيرة أو الكبيرة غير الواضحة)</label>
+                <label>حجم/دقة المسح</label>
                 <select id="scan-size-mode" onchange="restartScannerIfActive()">
                     <option value="normal">متوسط قياسي (باركود عادي)</option>
                     <option value="small">دقيق جداً (باركود صغير أو غير واضح + تكبير)</option>
@@ -457,9 +450,8 @@
             </div>
             <div id="reader" class="hidden"></div>
 
-            <!-- Manual Search / Barcode Input -->
             <div class="form-group">
-                <label>رقم الباركود أو اسم المنتج (بحث في القاعدة المحلية و Open Food Facts)</label>
+                <label>رقم الباركود أو اسم المنتج</label>
                 <div style="display:flex; gap:8px;">
                     <input type="text" id="prod-barcode" placeholder="أدخل الباركود أو اسم المنتج..." oninput="handleSearchInput()">
                     <button class="btn btn-secondary btn-sm" onclick="lookupProduct()">بحث</button>
@@ -467,7 +459,6 @@
                 <div id="search-suggestions" style="background:#fff; border:1px solid var(--border); border-radius:8px; margin-top:4px; max-height:150px; overflow-y:auto;" class="hidden"></div>
             </div>
 
-            <!-- Product Info Preview -->
             <div id="prod-preview-box" class="product-preview hidden">
                 <img id="prod-img" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E" alt="صورة المنتج">
                 <div style="flex:1;">
@@ -477,7 +468,6 @@
                 </div>
             </div>
 
-            <!-- Purchase Form -->
             <div class="form-group">
                 <label>اسم المنتج</label>
                 <input type="text" id="buy-name" placeholder="اسم المنتج">
@@ -525,7 +515,6 @@
                 </div>
             </div>
 
-            <!-- Full Open Food Facts Metadata Viewer -->
             <details id="off-full-details" class="hidden">
                 <summary>عرض كافة بيانات المنتج (Open Food Facts الكاملة)</summary>
                 <div id="off-metadata-content" class="off-field-grid"></div>
@@ -543,7 +532,7 @@
                 <button class="btn btn-warning btn-sm" onclick="switchTab('catalog', document.getElementById('nav-catalog'))">🛍️ تصفح كمتجر</button>
             </div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-                يتم حفظ جميع المنتجات والصور والبيانات التفصيلية محلياً في جهازك للعمل بدون إنترنت (Offline).
+                يتم حفظ جميع المنتجات محلياً في جهازك للعمل بدون إنترنت (Offline).
             </p>
             <div class="grid-2" style="margin-bottom:12px;">
                 <div class="stat-box">
@@ -559,22 +548,28 @@
             <div class="form-group">
                 <label>نطاق السحب من Open Food Facts</label>
                 <select id="bulk-region" style="margin-bottom:8px;">
-                    <option value="morocco">منتجات المغرب فقط والتي تُباع في المغرب (611 + علامات المغرب)</option>
+                    <option value="morocco_broad">منتجات المغرب (المغرب + باركود 611 - نطاق واسع)</option>
+                    <option value="morocco_strict">منتجات المغرب الصارمة (611 + علامات مغربية فقط)</option>
                     <option value="both">منتجات المغرب وأوروبا معاً</option>
+                    <option value="all_world">كل المنتجات المتوفرة في Open Food Facts (أكبر عدد ممكن)</option>
                 </select>
-                <label>تحميل تلقائي للمنتجات (حدد أي عدد مثل 100 أو 100,000 أو بلا حدود)</label>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:0.82rem; margin-bottom:8px; cursor:pointer;">
+                    <input type="checkbox" id="fetch-prices-during-bulk" style="width:auto;">
+                    جلب الأسعار من Open Prices أثناء السحب (أبطأ، يفضل إيقافه عند سحب أعداد كبيرة)
+                </label>
+                <label>تحميل تلقائي للمنتجات (حدد أي عدد مثل 500 أو 10,000 أو بلا حدود)</label>
                 <div style="display:flex; gap:8px; margin-bottom:6px;">
-                    <input type="number" id="bulk-limit" value="100" min="1" placeholder="أدخل أي عدد مثل 100000">
+                    <input type="number" id="bulk-limit" value="500" min="1" placeholder="أدخل أي عدد مثل 5000">
                     <button class="btn btn-primary btn-sm" id="btn-bulk-download" onclick="startBulkDownload(false)">⚡ سحب وتخزين العدد</button>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
-                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=100">100</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=200">200</button>
                     <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=1000">1,000</button>
-                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=10000">10,000</button>
-                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=100000">100,000</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=5000">5,000</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:0.78rem;" onclick="document.getElementById('bulk-limit').value=25000">25,000</button>
                 </div>
                 <div style="display:flex; gap:8px;">
-                    <button class="btn btn-secondary btn-sm" style="flex:1;" id="btn-unlimited-download" onclick="startBulkDownload(true)">♾️ سحب البيانات بلا حدود</button>
+                    <button class="btn btn-secondary btn-sm" style="flex:1;" id="btn-unlimited-download" onclick="startBulkDownload(true)">♾️ سحب كل المنتجات المتوفرة</button>
                     <button class="btn btn-danger btn-sm hidden" id="btn-stop-download" onclick="stopBulkDownload()">⏹ إيقاف التحميل</button>
                 </div>
             </div>
@@ -700,7 +695,7 @@
         <div class="card">
             <div class="card-title">إعدادات التصنيف (تدبير / تبذير / كلمات مخصصة)</div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
-                أضف كلمات تصنيف إضافية لتظهر عند تسجيل كل منتج (مثل: صدقة، طوارئ، استثمار، أطفال).
+                أضف كلمات تصنيف إضافية لتظهر عند تسجيل كل منتج.
             </p>
             <div style="display:flex; gap:8px; margin-bottom:12px;">
                 <input type="text" id="new-custom-tag" placeholder="أدخل كلمة تصنيف جديدة...">
@@ -723,14 +718,13 @@
         </div>
     </div>
 
-    
     <!-- TAB 6: ALIBABA-STYLE E-COMMERCE CATALOG BROWSER -->
     <div id="tab-catalog" class="container hidden">
         <div class="market-header">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:1.1rem; font-weight:800;">🛍️ سوق منتجات المغرب (بالدرهم MAD)</div>
-                    <div id="catalog-stats-sub" style="font-size:0.78rem; opacity:0.92;">منتجات المغرب فقط • تصفح وتعديل الأسعار</div>
+                    <div style="font-size:1.1rem; font-weight:800;">🛍️ كتالوج المنتجات المحفوظة</div>
+                    <div id="catalog-stats-sub" style="font-size:0.78rem; opacity:0.92;">تصفح وتعديل الأسعار</div>
                 </div>
                 <div style="display:flex; gap:6px;">
                     <button class="btn btn-sm" style="background:rgba(239,68,68,0.85); color:#fff;" onclick="purgeNonMoroccanProducts()">🧹 تنظيف الأجنبية</button>
@@ -738,11 +732,10 @@
                 </div>
             </div>
             <div class="market-search-row">
-                <input type="text" id="catalog-search-input" placeholder="🔍 ابحث عن منتج مغربي، علامة تجارية، أو باركود..." oninput="renderCatalogGrid()">
+                <input type="text" id="catalog-search-input" placeholder="🔍 ابحث عن منتج، علامة تجارية، أو باركود..." oninput="renderCatalogGrid()">
             </div>
         </div>
 
-        <!-- Horizontal Category Chips -->
         <div id="catalog-cat-chips" class="cat-chips-scroll">
             <button type="button" class="cat-chip active" data-cat="ALL" onclick="selectCatalogCategory('ALL', this)">الكل</button>
             <button type="button" class="cat-chip" data-cat="مواد غذائية" onclick="selectCatalogCategory('مواد غذائية', this)">🥫 مواد غذائية</button>
@@ -764,7 +757,6 @@
             </select>
         </div>
 
-        <!-- E-Commerce 2-Column Product Cards Grid -->
         <div id="catalog-grid" class="market-grid"></div>
     </div>
 
@@ -847,7 +839,7 @@
 </div>
 
 <script>
-// ==================== INDEXEDDB SETUP (OFFLINE STORAGE) ====================
+// ==================== INDEXEDDB SETUP ====================
 const DB_NAME = 'BaztamiDB';
 const DB_VERSION = 1;
 let db;
@@ -935,7 +927,7 @@ let appData = {
     wallets: [],
     transactions: [],
     tags: ['تدبير', 'تبذير'],
-    prices: {} // barcode -> last saved price in MAD
+    prices: {}
 };
 
 let html5QrCode = null;
@@ -963,11 +955,7 @@ function getUsers() {
     catch (_) { return {}; }
 }
 
-// Baztami accounts use Firebase Authentication. To keep the existing
-// username-based screen, usernames are mapped to a Firebase-compatible alias.
-// The alias is only an authentication identifier, not a real email address.
 function usernameToAuthEmail(username) {
-    // Stable compact alias so Arabic and other Unicode usernames are supported.
     const value = String(username || '').trim().normalize('NFKC').toLowerCase();
     let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
     for (let i = 0; i < value.length; i++) {
@@ -1006,7 +994,6 @@ async function enterApplication(username, uid) {
     document.getElementById('welcome-user').textContent = 'مرحباً، ' + username;
     refreshAllUI();
     if (navigator.onLine) {
-        // Pull cloud data first; if none exists, upload this device's local data.
         const found = await pullUserDataFromFirebase(false);
         if (!found) await saveUserDataToFirebase(currentUser, appData);
         await syncProductsToFirebase();
@@ -1022,7 +1009,7 @@ async function handleRegister() {
     if (!user || !pass || !secQ || !secA) return showToast('يرجى ملء جميع الحقول');
     if (!validUsername(user)) return showToast('اسم المستخدم يجب أن يكون بين 3 و30 حرفاً');
     if (pass.length < 6) return showToast('كلمة السر يجب ألا تقل عن 6 أحرف');
-    if (!initFirebaseCompat() || !fbAuth) return showToast('تعذر الاتصال بخدمة الحسابات. تحقق من تحميل Firebase');
+    if (!initFirebaseCompat() || !fbAuth) return showToast('تعذر الاتصال بخدمة الحسابات');
     const users = getUsers();
     if (users[user]) return showToast('اسم المستخدم موجود على هذا الجهاز');
 
@@ -1033,7 +1020,6 @@ async function handleRegister() {
             wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
             transactions: [], tags: ['تدبير', 'تبذير'], prices: {}
         };
-        // Security answers are kept only on this device; never upload passwords or answers.
         users[user] = { secQ, secA, uid };
         localStorage.setItem('baztami_users', JSON.stringify(users));
         localStorage.setItem('baztami_data_' + user, JSON.stringify(defaultData));
@@ -1065,7 +1051,6 @@ async function handleLogin() {
         try {
             credential = await fbAuth.signInWithEmailAndPassword(usernameToAuthEmail(user), pass);
         } catch (signInError) {
-            // One-time migration for accounts created by the old local-only version.
             if (legacy && legacy.pass === pass &&
                 (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential')) {
                 credential = await fbAuth.createUserWithEmailAndPassword(usernameToAuthEmail(user), pass);
@@ -1089,14 +1074,7 @@ async function handleLogin() {
         await enterApplication(user, uid);
     } catch (e) {
         console.error('Login error:', e);
-        if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' ||
-            e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-email') {
-            showToast('اسم المستخدم أو كلمة السر غير صحيحة');
-        } else if (e.code === 'auth/network-request-failed') {
-            showToast('تعذر الاتصال بالإنترنت؛ يلزم الاتصال لتسجيل الدخول من هذا الجهاز');
-        } else {
-            showToast('تعذر تسجيل الدخول: ' + (e.message || e.code || 'خطأ غير معروف'));
-        }
+        showToast('تعذر تسجيل الدخول؛ تحقق من البيانات والاتصال');
     }
 }
 
@@ -1112,7 +1090,7 @@ function loadSecurityQuestion() {
 }
 
 function handleRecover() {
-    showToast('استعادة كلمة السر السحابية تتم من Firebase Authentication؛ سؤال الأمان القديم يعمل محلياً فقط على الجهاز الذي أنشأ الحساب. تواصل مع مسؤول التطبيق لإعادة ضبط الحساب.');
+    showToast('استعادة كلمة السر السحابية تتم من Firebase Authentication.');
 }
 
 function logout() {
@@ -1139,7 +1117,6 @@ async function loadUserData() {
 function saveUserData() {
     if (currentUser) {
         localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
-        // Cloud save is asynchronous; manual sync is available in the cloud settings.
         saveUserDataToFirebase(currentUser, appData).catch(e => console.warn('Cloud save:', e));
     }
 }
@@ -1283,7 +1260,7 @@ function transferMoney() {
     showToast('تم التحويل بين المحفظتين بنجاح');
 }
 
-// ==================== CAMERA BARCODE SCANNER (ZOOM + TORCH + SAFE MODE SWITCH) ====================
+// ==================== CAMERA BARCODE SCANNER ====================
 function getActiveVideoTrack() {
     const videoEl = document.querySelector('#reader video');
     if (!videoEl || !videoEl.srcObject) return null;
@@ -1300,18 +1277,10 @@ async function applyScanModeZoomAndFocus(mode) {
         if (caps.zoom) {
             const minZ = caps.zoom.min || 1;
             const maxZ = caps.zoom.max || 1;
-            let desiredZ = minZ;
-            if (mode === 'small') {
-                desiredZ = Math.min(maxZ, Math.max(minZ, 2));
-            } else if (mode === 'large') {
-                desiredZ = minZ;
-            }
-            adv.zoom = desiredZ;
+            adv.zoom = mode === 'small' ? Math.min(maxZ, Math.max(minZ, 2)) : minZ;
         }
-        if (caps.focusMode && Array.isArray(caps.focusMode)) {
-            if (caps.focusMode.includes('continuous')) {
-                adv.focusMode = 'continuous';
-            }
+        if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+            adv.focusMode = 'continuous';
         }
         if (Object.keys(adv).length > 0) {
             await track.applyConstraints({ advanced: [adv] });
@@ -1348,7 +1317,7 @@ function triggerBarcodeImageCapture() {
                 const decodedText = await html5QrCode.scanFile(file, true);
                 handleScannedBarcodeText(decodedText);
             } catch (err) {
-                readerEl.innerHTML = '<div style="color:#fca5a5; padding:12px; font-size:0.82rem; text-align:center;">لم يتم التعرف على باركود واضح في الصورة، جرّب تقريب الكاميرا أو إدخال الرقم يدوياً.</div>';
+                readerEl.innerHTML = '<div style="color:#fca5a5; padding:12px; font-size:0.82rem; text-align:center;">لم يتم التعرف على باركود واضح في الصورة.</div>';
                 showToast('لم يتم التعرف على الباركود في الصورة');
             } finally {
                 e.target.value = '';
@@ -1417,21 +1386,14 @@ async function startScanner() {
         const cams = await Html5Qrcode.getCameras().catch(() => []);
         if (Array.isArray(cams) && cams.length > 0) {
             const backCam = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[cams.length - 1];
-            if (backCam && backCam.id) {
-                cameraCandidates.unshift(backCam.id);
-            }
+            if (backCam && backCam.id) cameraCandidates.unshift(backCam.id);
         }
     } catch (_) {}
 
     let started = false;
     for (const camTarget of cameraCandidates) {
         try {
-            await html5QrCode.start(
-                camTarget,
-                scanConfig,
-                (decodedText) => handleScannedBarcodeText(decodedText),
-                () => {}
-            );
+            await html5QrCode.start(camTarget, scanConfig, (decodedText) => handleScannedBarcodeText(decodedText), () => {});
             started = true;
             break;
         } catch (err) {
@@ -1450,19 +1412,12 @@ async function startScanner() {
         showToast('تم تشغيل الكاميرا بنجاح');
     } else {
         isScanning = false;
-        const isContentScheme = String(location.protocol || '').startsWith('content') || String(location.href || '').startsWith('content://');
         readerEl.innerHTML = `
             <div style="background:#1e293b; color:#fff; padding:14px; border-radius:12px; font-size:0.83rem; line-height:1.6; text-align:center;">
-                <div style="font-weight:700; color:#fca5a5; margin-bottom:6px;">
-                    ${isContentScheme ? 'المتصفح يمنع الكاميرا المباشرة على رابط content://' : 'تعذر فتح الكاميرا المباشرة على هذا الرابط/المتصفح'}
-                </div>
-                <div style="color:#cbd5e1; margin-bottom:10px;">
-                    يمكنك التقاط صورة للباركود مباشرة لقراءته تلقائياً، أو فتح الملف عبر خادم محلي (مثل localhost) للكاميرا المباشرة:
-                </div>
+                <div style="font-weight:700; color:#fca5a5; margin-bottom:6px;">تعذر فتح الكاميرا المباشرة على هذا الرابط/المتصفح</div>
                 <button type="button" class="btn btn-primary btn-sm" onclick="triggerBarcodeImageCapture()">📸 التقاط صورة للباركود وقراءته</button>
             </div>
         `;
-        showToast('استخدم زر التقاط صورة الباركود أو تأكد من صلاحية الكاميرا');
     }
 }
 
@@ -1498,7 +1453,6 @@ async function toggleFlash() {
     if (!isScanning) return showToast('افتح الكاميرا أولاً');
     const nextState = !flashOn;
     const track = getActiveVideoTrack();
-
     let applied = false;
     if (track && track.applyConstraints) {
         try {
@@ -1506,47 +1460,21 @@ async function toggleFlash() {
             applied = true;
         } catch (_) {}
     }
-
     if (!applied && html5QrCode && html5QrCode.applyVideoConstraints) {
         try {
             await html5QrCode.applyVideoConstraints({ advanced: [{ torch: nextState }] });
             applied = true;
         } catch (_) {}
     }
-
     if (applied) {
         flashOn = nextState;
         document.getElementById('btn-flash').textContent = flashOn ? '🔦 إطفاء الفلاش' : '🔦 فلاش';
-        showToast(flashOn ? 'تم تشغيل الفلاش' : 'تم إطفاء الفلاش');
     } else {
-        showToast('الفلاش غير مدعوم من المتصفح على كاميرا هذا الهاتف');
+        showToast('الفلاش غير مدعوم على هذا الجهاز');
     }
 }
 
-// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP (EXACT FAST MECHANISM) ====================
-const FALLBACK_MOROCCO_CATALOG = [
-    { name: 'حليب طازج كامل الدسم', code: '6111035000430', brands: 'جودة', quantity: '1L', cat: 'مشروبات', price: 8.5 },
-    { name: 'زيت المائدة نباتي', code: '6111042001201', brands: 'لوسيور', quantity: '1L', cat: 'مواد غذائية', price: 21.0 },
-    { name: 'سكر سنيدة', code: '6111051000114', brands: 'كوزومار', quantity: '1kg', cat: 'مواد غذائية', price: 6.5 },
-    { name: 'دقيق أبيض ممتاز', code: '6111062000502', brands: 'مطاحن', quantity: '2kg', cat: 'مواد غذائية', price: 11.0 },
-    { name: 'أرز بسمتي', code: '6111073000881', brands: 'الأصيل', quantity: '1kg', cat: 'مواد غذائية', price: 18.0 },
-    { name: 'معكرونة سباغيتي', code: '6111084000345', brands: 'تريا', quantity: '500g', cat: 'مواد غذائية', price: 7.5 },
-    { name: 'شاي أخضر بالنعناع', code: '6111095000219', brands: 'السلطان', quantity: '200g', cat: 'مشروبات', price: 14.0 },
-    { name: 'قهوة مطحونة', code: '6111106000412', brands: 'كافيه', quantity: '250g', cat: 'مشروبات', price: 24.0 },
-    { name: 'ياغورت طبيعي', code: '6111117000198', brands: 'دانون', quantity: '110g', cat: 'ألبان وأجبان', price: 2.5 },
-    { name: 'جبن مثلثات', code: '6111128000773', brands: 'لا فاش كيري', quantity: '8 قطع', cat: 'ألبان وأجبان', price: 12.0 },
-    { name: 'زبدة طبيعية', code: '6111139000621', brands: 'سنطرال', quantity: '200g', cat: 'ألبان وأجبان', price: 22.0 },
-    { name: 'عصير برتقال طبيعي', code: '6111141000904', brands: 'جود', quantity: '1L', cat: 'مشروبات', price: 13.0 },
-    { name: 'ماء معدني طبيعي', code: '6111152000105', brands: 'سيدي علي', quantity: '1.5L', cat: 'مشروبات', price: 6.0 },
-    { name: 'طماطم مركزة', code: '6111163000337', brands: 'عايشة', quantity: '400g', cat: 'مواد غذائية', price: 9.5 },
-    { name: 'تونة في الزيت', code: '6111174000556', brands: 'مرسى', quantity: '160g', cat: 'لحوم وأسماك', price: 11.5 },
-    { name: 'بسكويت شوكولاتة', code: '6111185000812', brands: 'هنريس', quantity: '120g', cat: 'مخبوزات', price: 5.0 },
-    { name: 'رقائق شوفان', code: '6111196000489', brands: 'النخبة', quantity: '500g', cat: 'مواد غذائية', price: 15.0 },
-    { name: 'عسل طبيعي', code: '6111207000720', brands: 'الجبل', quantity: '500g', cat: 'مواد غذائية', price: 55.0 },
-    { name: 'صابون سائل للأطباق', code: '6111218000931', brands: 'إيكو', quantity: '750ml', cat: 'تنظيف ومنزل', price: 10.0 },
-    { name: 'منظف أرضيات', code: '6111229000144', brands: 'كلين', quantity: '1L', cat: 'تنظيف ومنزل', price: 14.5 }
-];
-
+// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP ====================
 function extractPriceFromOFF(p) {
     if (!p || typeof p !== 'object') return '';
     const candidates = [
@@ -1579,13 +1507,11 @@ function mapCategoryToArabic(offCat = '') {
     return 'مواد غذائية';
 }
 
-
-const MOROCCAN_BRANDS_RE = /centrale|danone|jaouda|jibal|cherif|lesieur|cristal|afriquia|cosumar|dari|tria|maymouna|forza|aicha|ain saiss|sidi ali|sidi harazem|bahia|ciel|oulmes|marjane|carrefour maroc|bim|acima|ata?kadao|bimo|merendina|henry's|henrys|tango|galak|kiri|vache qui rit|jawda|al itkane|noor|dalaa|mio|omi|tide maroc|ariel maroc|ace|javel|sultan|el kef|beldi|copag|taroudant|chergui|safilait|colaimo|bonlait|halib|raibi|jamila|danup|assiri|valencia|marrakech|agadir|casablanca|rabat|fes|tanger/i;
+const MOROCCAN_BRANDS_RE = /centrale|danone|jaouda|jibal|cherif|lesieur|cristal|afriquia|cosumar|dari|tria|maymouna|forza|aicha|ain saiss|sidi ali|sidi harazem|bahia|ciel|oulmes|marjane|carrefour maroc|bim|acima|atacadao|bimo|merendina|henry's|henrys|tango|galak|kiri|vache qui rit|jawda|al itkane|noor|dalaa|mio|omi|tide maroc|ariel maroc|ace|javel|sultan|el kef|beldi|copag|taroudant|chergui|safilait|colaimo|bonlait|halib|raibi|jamila|danup|assiri|valencia|marrakech|agadir|casablanca|rabat|fes|tanger/i;
 
 function isStrictlyMoroccanProduct(prod) {
     if (!prod) return false;
     const code = String(prod.code || '').replace(/\D/g, '');
-    // GS1 Morocco prefix is 611
     if (code.startsWith('611')) return true;
 
     const countriesStr = String(prod.countries_tags || prod.countries || '').toLowerCase();
@@ -1593,16 +1519,13 @@ function isStrictlyMoroccanProduct(prod) {
     const brandsStr = String(prod.brands || '').toLowerCase();
     const nameStr = String(prod.product_name || '').toLowerCase();
 
-    // Exclude foreign-only supermarket private labels (Lidl Maribel/McEnnedy, Carrefour France/Spain, Aldi, Mercadona, etc.)
     if (/maribel|mcennedy|carrefour bio|jardin bio|léa nature|lea nature|auchan|leclerc|intermarché|monoprix|mercadona|hacendado|deliplus|rewe|edeka|aldi|lidl/i.test(brandsStr + ' ' + nameStr)) {
         return false;
     }
 
-    // Must explicitly include Morocco
     const hasMorocco = countriesStr.includes('morocco') || countriesStr.includes('maroc') || countriesStr.includes('المغرب');
     if (!hasMorocco) return false;
 
-    // If tagged with multiple European countries without Moroccan brand/store/611 barcode, reject
     const hasForeignCountry = /france|spain|espagne|germany|allemagne|sweden|suède|italy|italie|belgium|belgique|netherlands|united-kingdom|usa/i.test(countriesStr);
     const hasMoroccanSignal = MOROCCAN_BRANDS_RE.test(brandsStr + ' ' + nameStr + ' ' + storesStr) || /maroc|morocco|المغرب|casablanca|rabat|settat|marrakech|fes|tanger|agadir|marjane|bim|atacadao/i.test(storesStr);
 
@@ -1661,8 +1584,7 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
     };
 }
 
-// Fast direct fetch matching index.html (v2 API first, short timeout, no slow proxy stalls)
-async function fetchJSONFast(urls, timeoutMs = 5500) {
+async function fetchJSONFast(urls, timeoutMs = 7000) {
     for (const u of urls) {
         try {
             const controller = new AbortController();
@@ -1718,7 +1640,6 @@ async function handleSearchInput() {
         return;
     }
 
-    // 1. Search Local IndexedDB first (instant)
     const all = await dbGetAll('products');
     const localMatches = all.filter(p =>
         (p.code && p.code.includes(q)) ||
@@ -1737,7 +1658,6 @@ async function handleSearchInput() {
         return;
     }
 
-    // 2. If not found locally and online, auto-search Open Food Facts while typing
     if (!navigator.onLine) {
         box.classList.add('hidden');
         return;
@@ -1797,14 +1717,12 @@ async function lookupProduct() {
     document.getElementById('search-suggestions').classList.add('hidden');
     if (!query) return showToast('أدخل الباركود أو اسم المنتج');
 
-    // 1. Check Local IndexedDB first
     const localProd = await dbGet('products', query);
     if (localProd) {
         displaySelectedProduct(localProd, 'تم التحميل من القاعدة المحلية');
         return;
     }
 
-    // 2. If online, query Open Food Facts
     if (navigator.onLine) {
         showToast('جاري البحث في Open Food Facts...');
         if (/^\d+$/.test(query)) {
@@ -1854,7 +1772,6 @@ async function displaySelectedProduct(prod, sourceMsg) {
     if (prod.price_mad) document.getElementById('buy-price').value = prod.price_mad;
     if (prod.mapped_category) document.getElementById('buy-category').value = prod.mapped_category;
 
-    // Render all Open Food Facts metadata fields
     const detailsBox = document.getElementById('off-full-details');
     const metaContent = document.getElementById('off-metadata-content');
     detailsBox.classList.remove('hidden');
@@ -1888,7 +1805,6 @@ async function displaySelectedProduct(prod, sourceMsg) {
     `).join('');
 }
 
-
 // ==================== REAL PRICES FROM OPEN PRICES API ====================
 const openPricesCache = new Map();
 
@@ -1899,7 +1815,7 @@ async function fetchRealPriceFromOpenPrices(barcode) {
 
     try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
+        const timer = setTimeout(() => controller.abort(), 4500);
         const res = await fetch(
             `https://prices.openfoodfacts.org/api/v1/prices?product_code=${encodeURIComponent(cleanCode)}&size=10`,
             { signal: controller.signal }
@@ -1916,7 +1832,6 @@ async function fetchRealPriceFromOpenPrices(barcode) {
             openPricesCache.set(cleanCode, null);
             return null;
         }
-        // Strictly accept ONLY MAD (Moroccan Dirham) prices - ignore EUR, SEK, USD, etc.
         const madItem = validItems.find(i => String(i.currency || '').toUpperCase() === 'MAD');
         if (!madItem) {
             openPricesCache.set(cleanCode, null);
@@ -1936,7 +1851,7 @@ async function fetchRealPriceFromOpenPrices(barcode) {
 
 async function enrichProductsWithOpenPrices(products) {
     if (!Array.isArray(products) || products.length === 0 || !navigator.onLine) return products;
-    const targets = products.filter(p => p && p.code && !p.price_mad && !appData.prices[p.code]).slice(0, 25);
+    const targets = products.filter(p => p && p.code && !p.price_mad && !appData.prices[p.code]).slice(0, 15);
     if (targets.length === 0) return products;
 
     const concurrency = 5;
@@ -1956,7 +1871,7 @@ async function enrichProductsWithOpenPrices(products) {
     return products;
 }
 
-// ==================== BULK DOWNLOAD (REAL OPEN FOOD FACTS PRODUCTS & BARCODES ONLY) ====================
+// ==================== BULK DOWNLOAD (EXPANDED & FAST) ====================
 let isDownloadingBulk = false;
 let abortBulkFlag = false;
 
@@ -1972,8 +1887,8 @@ async function fetchOFFPageReal(region, pageSize, pageNum) {
     const fields = 'code,product_name,product_name_ar,product_name_fr,product_name_en,brands,quantity,categories,categories_tags,countries,countries_tags,purchase_places,stores,price,prices,image_front_small_url,image_front_url,image_url';
     const euCountries = 'france,spain,germany,italy,belgium,netherlands,portugal';
     let urls = [];
-    if (region === 'morocco') {
-        // Odd pages fetch Moroccan GS1 barcode prefix 611* (100% made/registered in Morocco), even pages fetch Morocco-sold products filtered strictly
+
+    if (region === 'morocco_strict') {
         if (pageNum % 2 === 1) {
             const subP = Math.ceil(pageNum / 2);
             urls = [
@@ -1987,17 +1902,26 @@ async function fetchOFFPageReal(region, pageSize, pageNum) {
                 `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=morocco&page_size=${pageSize}&page=${subP}&fields=${fields}`
             ];
         }
-    } else if (region === 'europe') {
-        urls = [
-            `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=${encodeURIComponent(euCountries)}&page_size=${pageSize}&page=${pageNum}&fields=${fields}`
-        ];
-    } else {
-        // 'both': alternate odd pages Morocco, even pages Europe
+    } else if (region === 'morocco_broad') {
+        // Broad Morocco query using both v2 and cgi/search.pl so more pages are reachable
+        if (pageNum % 2 === 1) {
+            const subP = Math.ceil(pageNum / 2);
+            urls = [
+                `https://ma.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=${pageSize}&page=${subP}&tagtype_0=countries&tag_contains_0=contains&tag_0=morocco&fields=${fields}`,
+                `https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=${pageSize}&page=${subP}&tagtype_0=countries&tag_contains_0=contains&tag_0=morocco&fields=${fields}`
+            ];
+        } else {
+            const subP = Math.ceil(pageNum / 2);
+            urls = [
+                `https://world.openfoodfacts.org/api/v2/search?code=611*&page_size=${pageSize}&page=${subP}&fields=${fields}`,
+                `https://ma.openfoodfacts.org/api/v2/search?code=611*&page_size=${pageSize}&page=${subP}&fields=${fields}`
+            ];
+        }
+    } else if (region === 'both') {
         if (pageNum % 2 === 1) {
             const subPage = Math.ceil(pageNum / 2);
             urls = [
-                `https://ma.openfoodfacts.org/api/v2/search?countries_tags_en=morocco&page_size=${pageSize}&page=${subPage}&fields=${fields}`,
-                `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=morocco&page_size=${pageSize}&page=${subPage}&fields=${fields}`
+                `https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=${pageSize}&page=${subPage}&tagtype_0=countries&tag_contains_0=contains&tag_0=morocco&fields=${fields}`
             ];
         } else {
             const subPage = Math.ceil(pageNum / 2);
@@ -2005,28 +1929,38 @@ async function fetchOFFPageReal(region, pageSize, pageNum) {
                 `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=${encodeURIComponent(euCountries)}&page_size=${pageSize}&page=${subPage}&fields=${fields}`
             ];
         }
+    } else {
+        // 'all_world': fetch broad catalog across Open Food Facts
+        urls = [
+            `https://world.openfoodfacts.org/api/v2/search?page_size=${pageSize}&page=${pageNum}&fields=${fields}`,
+            `https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=${pageSize}&page=${pageNum}&fields=${fields}`
+        ];
     }
 
-    const data = await fetchJSONFast(urls, 6500);
+    const data = await fetchJSONFast(urls, 7500);
     const rawProds = Array.isArray(data?.products) ? data.products : [];
     const out = [];
+
     for (const rp of rawProds) {
         const rawCode = String(rp.code || rp._id || '').replace(/\D/g, '').trim();
-        if (!rawCode || rawCode.length < 6) continue;
+        if (!rawCode || rawCode.length < 4) continue;
         const norm = normalizeOFFProduct({ ...rp, code: rawCode });
         const hasRealName = norm.product_name &&
+            norm.product_name.trim().length >= 2 &&
             norm.product_name !== 'منتج غير مسمى' &&
             !/#\d+$/.test(norm.product_name.trim());
-        if (norm.code && hasRealName) {
-            if (region === 'morocco' && !isStrictlyMoroccanProduct(norm)) continue;
-            // Clear any non-MAD currency price if scraped from foreign tags
-            if (norm.price_currency && norm.price_currency !== 'MAD') {
-                norm.price_mad = '';
-                norm.price_currency = 'MAD';
-            }
-            out.push(norm);
+
+        if (!norm.code || !hasRealName) continue;
+
+        if (region === 'morocco_strict' && !isStrictlyMoroccanProduct(norm)) continue;
+
+        if (norm.price_currency && norm.price_currency !== 'MAD') {
+            norm.price_mad = '';
+            norm.price_currency = 'MAD';
         }
+        out.push(norm);
     }
+
     return { items: out, serverCount: data?.count || null, rawCount: rawProds.length };
 }
 
@@ -2034,12 +1968,14 @@ async function startBulkDownload(unlimited = false) {
     if (isDownloadingBulk) return;
 
     if (!navigator.onLine) {
-        showToast('يلزم الاتصال بالإنترنت لسحب منتجات حقيقية من Open Food Facts');
+        showToast('يلزم الاتصال بالإنترنت لسحب منتجات من Open Food Facts');
         return;
     }
 
-    const region = document.getElementById('bulk-region')?.value || 'morocco';
-    const targetLimit = unlimited ? Infinity : Math.max(1, parseInt(document.getElementById('bulk-limit').value) || 100);
+    const region = document.getElementById('bulk-region')?.value || 'morocco_broad';
+    const shouldFetchPrices = Boolean(document.getElementById('fetch-prices-during-bulk')?.checked);
+    const targetLimit = unlimited ? Infinity : Math.max(1, parseInt(document.getElementById('bulk-limit').value) || 500);
+
     const btnLimit = document.getElementById('btn-bulk-download');
     const btnUnlim = document.getElementById('btn-unlimited-download');
     const btnStop = document.getElementById('btn-stop-download');
@@ -2054,9 +1990,9 @@ async function startBulkDownload(unlimited = false) {
     btnUnlim.disabled = true;
     btnStop.classList.remove('hidden');
     progBox.classList.remove('hidden');
-    progFill.style.width = '5%';
+    progFill.style.width = '4%';
     progPct.textContent = unlimited ? 'مستمر' : '0%';
-    progText.textContent = `⏳ جاري سحب منتجات وباركودات حقيقية من Open Food Facts...`;
+    progText.textContent = '⏳ جاري بدء السحب من Open Food Facts...';
 
     const existingAll = await dbGetAll('products');
     const existingPriceMap = {};
@@ -2073,7 +2009,7 @@ async function startBulkDownload(unlimited = false) {
     let sessionSaved = 0;
     let emptyPagesInRow = 0;
 
-    while (!abortBulkFlag && sessionSaved < targetLimit && emptyPagesInRow < 3) {
+    while (!abortBulkFlag && sessionSaved < targetLimit && emptyPagesInRow < 8) {
         const { items, serverCount, rawCount } = await fetchOFFPageReal(region, PAGE_SIZE, currentPage);
 
         if (!rawCount) {
@@ -2094,7 +2030,9 @@ async function startBulkDownload(unlimited = false) {
 
         if (batch.length > 0) {
             emptyPagesInRow = 0;
-            await enrichProductsWithOpenPrices(batch);
+            if (shouldFetchPrices) {
+                await enrichProductsWithOpenPrices(batch);
+            }
             await dbPutBatch('products', batch);
             await updateDatabaseStats();
         } else {
@@ -2105,37 +2043,34 @@ async function startBulkDownload(unlimited = false) {
             const pct = Math.min(100, Math.round((sessionSaved / targetLimit) * 100));
             progFill.style.width = pct + '%';
             progPct.textContent = pct + '%';
-            progText.textContent = `⏳ تم جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} من أصل ${targetLimit.toLocaleString('ar-MA')} منتج حقيقي (صفحة ${currentPage})...`;
+            progText.textContent = `⏳ تم حفظ ${sessionSaved.toLocaleString('ar-MA')} من ${targetLimit.toLocaleString('ar-MA')} منتج (صفحة ${currentPage})...`;
         } else {
             const pct = serverCount ? Math.min(100, Math.round((sessionSaved / serverCount) * 100)) : 50;
             progFill.style.width = pct + '%';
-            progPct.textContent = serverCount ? `${sessionSaved.toLocaleString('ar-MA')} / ~${serverCount.toLocaleString('ar-MA')}` : `${sessionSaved.toLocaleString('ar-MA')} منتج`;
-            progText.textContent = `⏳ تم جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي (صفحة ${currentPage})...`;
+            progPct.textContent = `${sessionSaved.toLocaleString('ar-MA')} منتج`;
+            progText.textContent = `⏳ تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج (صفحة ${currentPage})...`;
         }
 
         currentPage++;
-        await new Promise(r => setTimeout(r, 40));
+        await new Promise(r => setTimeout(r, 35));
     }
 
     await updateDatabaseStats();
     renderLocalProducts();
 
     if (abortBulkFlag) {
-        progText.textContent = `تم إيقاف السحب. تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي.`;
-        showToast(`تم الإيقاف وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي`);
+        progText.textContent = `تم إيقاف السحب. تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج.`;
+        showToast(`تم الإيقاف وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج`);
     } else if (sessionSaved === 0) {
         progFill.style.width = '100%';
         progPct.textContent = '100%';
-        progText.textContent = `لم يتم العثور على منتجات جديدة إضافية من Open Food Facts لهذا النطاق حالياً.`;
+        progText.textContent = 'لم يتم العثور على منتجات جديدة إضافية لهذا النطاق حالياً.';
         showToast('لا توجد منتجات جديدة إضافية متاحة الآن');
     } else {
         progFill.style.width = '100%';
         progPct.textContent = '100%';
-        const reachedTarget = !unlimited && sessionSaved >= targetLimit;
-        progText.textContent = reachedTarget
-            ? `✓ اكتمل جلب وحفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي من Open Food Facts!`
-            : `✓ تم جلب كافة المنتجات الحقيقية المتاحة حالياً (${sessionSaved.toLocaleString('ar-MA')} منتج) من Open Food Facts.`;
-        showToast(`تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج حقيقي بنجاح ✓`);
+        progText.textContent = `✓ اكتمل حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج بنجاح في قاعدة البيانات المحلية.`;
+        showToast(`تم حفظ ${sessionSaved.toLocaleString('ar-MA')} منتج بنجاح ✓`);
     }
 
     isDownloadingBulk = false;
@@ -2168,9 +2103,7 @@ async function renderLocalProducts() {
     });
 
     const countBadge = document.getElementById('local-filtered-count');
-    if (countBadge) {
-        countBadge.textContent = `المعروض: ${filtered.length} / ${prods.length}`;
-    }
+    if (countBadge) countBadge.textContent = `المعروض: ${filtered.length} / ${prods.length}`;
 
     const list = document.getElementById('local-products-list');
     if (filtered.length === 0) {
@@ -2204,7 +2137,6 @@ async function renderLocalProducts() {
 async function editLocalProduct(code) {
     const prod = await dbGet('products', code);
     if (!prod) return showToast('المنتج غير موجود');
-
     const card = document.getElementById('local-edit-card');
     if (!card) return;
     document.getElementById('edit-prod-code').value = prod.code;
@@ -2302,10 +2234,8 @@ async function confirmPurchase() {
     if (!wallet) return showToast('اختر محفظة صالحة');
     if (wallet.balance < totalCost) return showToast('رصيد المحفظة المختارة غير كافٍ!');
 
-    // Deduct from wallet
     wallet.balance -= totalCost;
 
-    // Save price & product info to local DB automatically
     const prodCode = barcode || ('MANUAL_' + Date.now());
     appData.prices[prodCode] = price;
 
@@ -2325,12 +2255,10 @@ async function confirmPurchase() {
 
     await dbPut('products', prodRecord);
 
-    // If offline and has real barcode, queue for future sync
     if (!navigator.onLine && barcode && /^\d+$/.test(barcode)) {
         await dbPut('syncQueue', { barcode, price, category, date });
     }
 
-    // Record transaction
     appData.transactions.unshift({
         id: 'tx_' + Date.now(),
         barcode: prodCode,
@@ -2350,7 +2278,6 @@ async function confirmPurchase() {
     renderRecentTransactions();
     updateDatabaseStats();
 
-    // Clear fields automatically
     document.getElementById('prod-barcode').value = '';
     document.getElementById('buy-name').value = '';
     document.getElementById('buy-price').value = '';
@@ -2362,7 +2289,7 @@ async function confirmPurchase() {
     showToast(`تم تسجيل الشراء وسحب ${totalCost.toFixed(2)} د.م من ${wallet.name}`);
 }
 
-// ==================== CUSTOM TAGS (تدبير / تبذير / إضافي) ====================
+// ==================== CUSTOM TAGS ====================
 function renderTagsDropdown() {
     const sel = document.getElementById('buy-tag');
     sel.innerHTML = appData.tags.map(t => `<option value="${t}">${t}</option>`).join('');
@@ -2439,7 +2366,6 @@ function renderReports() {
     document.getElementById('rep-tadbir').textContent = tadbir.toFixed(2) + ' د.م';
     document.getElementById('rep-tabdir').textContent = tabdir.toFixed(2) + ' د.م';
 
-    // By Category
     const catMap = {};
     txs.forEach(t => { catMap[t.category] = (catMap[t.category] || 0) + t.total; });
     document.getElementById('rep-by-category').innerHTML = Object.entries(catMap).map(([cat, sum]) => {
@@ -2455,7 +2381,6 @@ function renderReports() {
         `;
     }).join('') || '<p style="color:var(--text-muted); font-size:0.85rem;">لا توجد بيانات</p>';
 
-    // By Wallet
     const walMap = {};
     txs.forEach(t => { walMap[t.walletName] = (walMap[t.walletName] || 0) + t.total; });
     document.getElementById('rep-by-wallet').innerHTML = Object.entries(walMap).map(([wName, sum]) => `
@@ -2465,7 +2390,6 @@ function renderReports() {
         </div>
     `).join('') || '<p style="color:var(--text-muted); font-size:0.85rem;">لا توجد بيانات</p>';
 
-    // Full History
     document.getElementById('rep-all-tx').innerHTML = txs.map(tx => `
         <div class="tx-item">
             <div>
@@ -2516,10 +2440,8 @@ function refreshAllUI() {
     document.getElementById('buy-date').valueAsDate = new Date();
 }
 
-
 // ==================== ALIBABA-STYLE STOREFRONT CATALOG ====================
 let selectedCatalogCat = 'ALL';
-
 
 async function purgeNonMoroccanProducts() {
     if (!db) return;
@@ -2546,7 +2468,7 @@ async function purgeNonMoroccanProducts() {
     await updateDatabaseStats();
     await renderCatalogGrid();
     await renderLocalProducts();
-    showToast(`تم حذف ${removedCount} منتج أجنبي وإزالة ${clearedForeignPrices} سعر بعملة أجنبية`);
+    showToast(`تم حذف ${removedCount} منتج وإزالة ${clearedForeignPrices} سعر بعملة أجنبية`);
 }
 
 function selectCatalogCategory(cat, btnEl) {
@@ -2563,10 +2485,6 @@ async function renderCatalogGrid() {
     const prods = await dbGetAll('products');
 
     const filtered = prods.filter(p => {
-        // Strictly show Moroccan products in the store (or manual entries)
-        const isManual = String(p.code || '').startsWith('MANUAL_');
-        if (!isManual && !isStrictlyMoroccanProduct(p)) return false;
-
         const pCat = p.mapped_category || 'مواد غذائية';
         const matchCat = selectedCatalogCat === 'ALL' || pCat === selectedCatalogCat;
         const matchQuery = !searchQ ||
@@ -2601,8 +2519,8 @@ async function renderCatalogGrid() {
         const isMad = !p.price_currency || p.price_currency === 'MAD';
         const hasPrice = isMad && Number(p.price_mad) > 0;
         const priceHtml = hasPrice
-            ? `<div class="market-price">${p.price_mad} <span style="font-size:0.75rem;">MAD (درهم)</span></div>`
-            : `<div class="market-price no-price">حدد السعر بالدرهم</div>`;
+            ? `<div class="market-price">${p.price_mad} <span style="font-size:0.75rem;">${p.price_currency || 'MAD'}</span></div>`
+            : `<div class="market-price no-price">حدد السعر</div>`;
         return `
         <div class="market-card">
             <div class="market-img-wrap" onclick="openCatalogEditModal('${safeCode}')" style="cursor:pointer;">
@@ -2710,7 +2628,6 @@ async function deleteCatalogProduct() {
     showToast('تم حذف المنتج');
 }
 
-
 // ==================== FIREBASE PERSISTENCE LAYER ====================
 const FIREBASE_CFG_COMPAT = {
     apiKey: "AIzaSyDKbgHYTB24ycSjrnM-wQRFjK0EZaBH7Rc",
@@ -2773,7 +2690,6 @@ async function saveUserDataToFirebase(userKey, payload) {
     setFirebaseBadge('syncing', '☁️ جاري الحفظ...');
     try {
         const safeData = normalizeAppData(JSON.parse(JSON.stringify(payload || {})));
-        // Never upload local account lists, passwords, security answers, or credentials.
         await fbRTDB.ref('users/' + uid + '/appData').set(safeData);
         await fbRTDB.ref('users/' + uid + '/profile').update({
             username: String(userKey),
