@@ -78,7 +78,7 @@
             background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 15px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid var(--border);
         }
-        .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
         
         /* Wallets Grid */
         .wallets-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
@@ -484,10 +484,7 @@
         <div class="card">
             <div class="card-title">
                 <span>مسح أو إدخال المنتج</span>
-                <div style="display:flex; gap:6px;">
-                    <button id="btn-zoom" class="btn btn-outline btn-sm hidden" onclick="toggleZoom()">🔍 تكبير 2x</button>
-                    <button id="btn-flash" class="btn btn-outline btn-sm hidden" onclick="toggleFlash()">🔦 فلاش</button>
-                </div>
+                <button id="btn-flash" class="btn btn-outline btn-sm hidden" onclick="toggleFlash()">🔦 فلاش</button>
             </div>
 
             <div class="scanner-controls">
@@ -497,8 +494,8 @@
             <div class="form-group">
                 <label>حجم/دقة المسح</label>
                 <select id="scan-size-mode" onchange="restartScannerIfActive()">
-                    <option value="small" selected>دقيق جداً (باركود صغير أو قارورة منحنية + تكبير)</option>
                     <option value="normal">متوسط قياسي (باركود عادي)</option>
+                    <option value="small">دقيق جداً (باركود صغير أو غير واضح + تكبير)</option>
                     <option value="large">عريض (باركود كبير الحجم)</option>
                 </select>
             </div>
@@ -507,7 +504,7 @@
             <div class="form-group">
                 <label>رقم الباركود أو اسم المنتج</label>
                 <div style="display:flex; gap:8px;">
-                    <input type="text" id="prod-barcode" placeholder="أدخل الباركود أو اسم المنتج..." oninput="handleSearchInput()" onblur="captureScannedCodeIfManual()">
+                    <input type="text" id="prod-barcode" placeholder="أدخل الباركود أو اسم المنتج..." oninput="handleSearchInput()">
                     <button class="btn btn-secondary btn-sm" onclick="lookupProduct()">بحث</button>
                 </div>
                 <div id="search-suggestions" style="background:#fff; border:1px solid var(--border); border-radius:8px; margin-top:4px; max-height:150px; overflow-y:auto;" class="hidden"></div>
@@ -520,7 +517,6 @@
                     <div id="prod-display-brand" style="font-size:0.8rem; color:var(--text-muted);"></div>
                     <div id="prod-source-badge" style="font-size:0.72rem; color:var(--primary-dark); margin-top:2px;"></div>
                 </div>
-                <button type="button" id="btn-buy-details" class="btn btn-info btn-sm hidden" onclick="openCurrentBuyProductDetails()">📋 تفاصيل</button>
             </div>
 
             <!-- Nutrition, Ingredients & Health Score Box -->
@@ -528,7 +524,7 @@
 
             <div class="form-group">
                 <label>اسم المنتج</label>
-                <input type="text" id="buy-name" placeholder="اسم المنتج (يُحفظ تلقائياً مع الباركود حتى لو لم يكن في Open Food Facts)" oninput="persistScannedDraftRecord()">
+                <input type="text" id="buy-name" placeholder="اسم المنتج">
             </div>
 
             <div class="grid-2">
@@ -546,7 +542,7 @@
             <div class="grid-2">
                 <div class="form-group">
                     <label>الفئة</label>
-                    <select id="buy-category" onchange="persistScannedDraftRecord()">
+                    <select id="buy-category">
                         <option value="خضروات وفواكه">خضروات وفواكه</option>
                         <option value="مشروبات">مشروبات</option>
                         <option value="مواد غذائية">مواد غذائية</option>
@@ -1051,7 +1047,6 @@ let appData = {
 let html5QrCode = null;
 let isScanning = false;
 let flashOn = false;
-let zoomOn = false;
 let currentSelectedProduct = null;
 
 function showToast(msg) {
@@ -1107,6 +1102,7 @@ function extractVitaminsAndMinerals(nutriments) {
         }
     }
 
+    // فحص أي مفاتيح إضافية تبدأ بـ vitamin- أو vitamins- لم تُغطَّ
     for (const [k, val] of Object.entries(n)) {
         if (!/^vitamins?-/i.test(k)) continue;
         if (/_unit$/i.test(k)) continue;
@@ -1320,21 +1316,11 @@ function renderHealthAndNutritionPanel(prod) {
 }
 
 // ==================== PRODUCT DETAILS MODAL ====================
-async function openCurrentBuyProductDetails() {
-    const code = (currentSelectedProduct && currentSelectedProduct.code) || document.getElementById('prod-barcode').value.trim();
-    if (!code) return showToast('اختر أو امسح منتجاً أولاً');
-    await persistScannedDraftRecord();
-    await openProductDetailsModal(code);
-}
-
 async function openProductDetailsModal(code) {
     let prod = await dbGet('products', code);
     if (!prod && navigator.onLine && /^\d+$/.test(String(code || '').trim())) {
         showToast('جاري جلب تفاصيل المنتج من Open Food Facts...');
         prod = await fetchProductFromOFF(code, null, null, true, false);
-    }
-    if (!prod && currentSelectedProduct && currentSelectedProduct.code === code) {
-        prod = currentSelectedProduct;
     }
     if (!prod) return showToast('تعذر العثور على تفاصيل المنتج');
 
@@ -1922,7 +1908,7 @@ function transferMoney() {
     showToast('تم التحويل بين المحفظتين بنجاح');
 }
 
-// ==================== CAMERA BARCODE SCANNER (IMPROVED FOR BOTTLES, CURVED & SMALL CODES) ====================
+// ==================== CAMERA BARCODE SCANNER ====================
 function getActiveVideoTrack() {
     const videoEl = document.querySelector('#reader video');
     if (!videoEl || !videoEl.srcObject) return null;
@@ -1930,7 +1916,7 @@ function getActiveVideoTrack() {
     return tracks[0] || null;
 }
 
-async function applyScanModeZoomAndFocus(mode, forceZoom = null) {
+async function applyScanModeZoomAndFocus(mode) {
     const track = getActiveVideoTrack();
     if (!track || !track.getCapabilities || !track.applyConstraints) return;
     try {
@@ -1939,14 +1925,7 @@ async function applyScanModeZoomAndFocus(mode, forceZoom = null) {
         if (caps.zoom) {
             const minZ = caps.zoom.min || 1;
             const maxZ = caps.zoom.max || 1;
-            if (forceZoom !== null) {
-                adv.zoom = Math.min(maxZ, Math.max(minZ, forceZoom));
-            } else {
-                adv.zoom = mode === 'small' ? Math.min(maxZ, Math.max(minZ, 2)) : minZ;
-            }
-            zoomOn = adv.zoom > minZ;
-            const zoomBtn = document.getElementById('btn-zoom');
-            if (zoomBtn) zoomBtn.textContent = zoomOn ? '🔍 تصغير 1x' : '🔍 تكبير 2x';
+            adv.zoom = mode === 'small' ? Math.min(maxZ, Math.max(minZ, 2)) : minZ;
         }
         if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
             adv.focusMode = 'continuous';
@@ -1957,64 +1936,11 @@ async function applyScanModeZoomAndFocus(mode, forceZoom = null) {
     } catch (_) {}
 }
 
-async function toggleZoom() {
-    if (!isScanning) return showToast('افتح الكاميرا أولاً');
-    const targetZoom = zoomOn ? 1 : 2.2;
-    await applyScanModeZoomAndFocus(document.getElementById('scan-size-mode').value, targetZoom);
-}
-
-async function persistScannedDraftRecord() {
-    const rawCode = document.getElementById('prod-barcode').value.trim();
-    if (!rawCode) return;
-    const cleanCode = rawCode.replace(/\s+/g, '');
-    const nameInput = document.getElementById('buy-name').value.trim();
-    const catInput = document.getElementById('buy-category').value || 'مواد غذائية';
-
-    const existing = await dbGet('products', cleanCode);
-    const resolvedName = nameInput || (existing && existing.product_name && existing.product_name !== 'منتج غير مسمى' ? existing.product_name : `منتج باركود ${cleanCode}`);
-
-    const record = {
-        ...(existing || {}),
-        ...(currentSelectedProduct && currentSelectedProduct.code === cleanCode ? currentSelectedProduct : {}),
-        code: cleanCode,
-        product_name: resolvedName,
-        mapped_category: catInput,
-        price_currency: (existing && existing.price_currency) || 'MAD',
-        countries: (existing && existing.countries) || 'المغرب'
-    };
-    record.health_profile = computeHealthProfile(record);
-    currentSelectedProduct = record;
-    await dbPut('products', record);
-    await updateDatabaseStats();
-}
-
-async function captureScannedCodeIfManual() {
-    const rawCode = document.getElementById('prod-barcode').value.trim();
-    if (!/^\d{6,}$/.test(rawCode)) return;
-    await persistScannedDraftRecord();
-    const detBtn = document.getElementById('btn-buy-details');
-    if (detBtn) detBtn.classList.remove('hidden');
-}
-
-async function handleScannedBarcodeText(decodedText) {
+function handleScannedBarcodeText(decodedText) {
     if (!decodedText) return;
-    const clean = String(decodedText).trim().replace(/\s+/g, '');
+    const clean = String(decodedText).trim();
     document.getElementById('prod-barcode').value = clean;
-
-    try { if (navigator.vibrate) navigator.vibrate(90); } catch (_) {}
-
-    const existing = await dbGet('products', clean);
-    if (existing && existing.product_name && existing.product_name !== 'منتج غير مسمى') {
-        document.getElementById('buy-name').value = existing.product_name;
-    } else if (!document.getElementById('buy-name').value.trim()) {
-        document.getElementById('buy-name').value = `منتج باركود ${clean}`;
-    }
-
-    await persistScannedDraftRecord();
-    const detBtn = document.getElementById('btn-buy-details');
-    if (detBtn) detBtn.classList.remove('hidden');
-
-    showToast('تم التقاط الرقم وحفظه محلياً: ' + clean);
+    showToast('تم مسح الرمز: ' + clean);
     stopScanner();
     lookupProduct();
 }
@@ -2035,16 +1961,11 @@ function triggerBarcodeImageCapture() {
             readerEl.classList.remove('hidden');
             readerEl.innerHTML = '<div style="color:#fff; padding:14px; font-size:0.85rem; text-align:center;">⏳ جاري قراءة الباركود من الصورة...</div>';
             try {
-                if (!html5QrCode) {
-                    html5QrCode = new Html5Qrcode("reader", {
-                        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-                        verbose: false
-                    });
-                }
+                if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
                 const decodedText = await html5QrCode.scanFile(file, true);
                 handleScannedBarcodeText(decodedText);
             } catch (err) {
-                readerEl.innerHTML = '<div style="color:#fca5a5; padding:12px; font-size:0.82rem; text-align:center;">لم يتم التعرف على باركود واضح في الصورة؛ يمكنك كتابة الرقم يدوياً بالأسفل وحفظه.</div>';
+                readerEl.innerHTML = '<div style="color:#fca5a5; padding:12px; font-size:0.82rem; text-align:center;">لم يتم التعرف على باركود واضح في الصورة.</div>';
                 showToast('لم يتم التعرف على الباركود في الصورة');
             } finally {
                 e.target.value = '';
@@ -2060,8 +1981,8 @@ function buildQrboxForMode(mode) {
         const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
         if (mode === 'small') {
             return {
-                width: Math.max(170, Math.min(260, Math.round(viewfinderWidth * 0.72))),
-                height: Math.max(75, Math.min(130, Math.round(viewfinderHeight * 0.36)))
+                width: Math.max(150, Math.min(240, Math.round(viewfinderWidth * 0.65))),
+                height: Math.max(70, Math.min(120, Math.round(viewfinderHeight * 0.35)))
             };
         }
         if (mode === 'large') {
@@ -2088,19 +2009,10 @@ async function startScanner() {
         try { html5QrCode.clear(); } catch (_) {}
     }
 
-    html5QrCode = new Html5Qrcode("reader", {
-        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-        verbose: false
-    });
-
+    html5QrCode = new Html5Qrcode("reader");
     const scanConfig = {
-        fps: 24,
+        fps: 15,
         qrbox: buildQrboxForMode(mode),
-        videoConstraints: {
-            facingMode: "environment",
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-        },
         formatsToSupport: [
             Html5QrcodeSupportedFormats.EAN_13,
             Html5QrcodeSupportedFormats.EAN_8,
@@ -2108,8 +2020,6 @@ async function startScanner() {
             Html5QrcodeSupportedFormats.UPC_E,
             Html5QrcodeSupportedFormats.CODE_128,
             Html5QrcodeSupportedFormats.CODE_39,
-            Html5QrcodeSupportedFormats.CODABAR,
-            Html5QrcodeSupportedFormats.ITF,
             Html5QrcodeSupportedFormats.QR_CODE
         ]
     };
@@ -2137,23 +2047,17 @@ async function startScanner() {
         } catch (err) {
             try { await html5QrCode.stop(); } catch (_) {}
             try { html5QrCode.clear(); } catch (_) {}
-            html5QrCode = new Html5Qrcode("reader", {
-                experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-                verbose: false
-            });
+            html5QrCode = new Html5Qrcode("reader");
         }
     }
 
     if (started) {
         isScanning = true;
         flashOn = false;
-        zoomOn = false;
         document.getElementById('btn-flash').classList.remove('hidden');
         document.getElementById('btn-flash').textContent = '🔦 فلاش';
-        document.getElementById('btn-zoom').classList.remove('hidden');
-        document.getElementById('btn-zoom').textContent = '🔍 تكبير 2x';
         setTimeout(() => applyScanModeZoomAndFocus(mode), 250);
-        showToast('تم تشغيل الكاميرا بدقة عالية — قرّب الباركود أو استخدم التكبير');
+        showToast('تم تشغيل الكاميرا بنجاح');
     } else {
         isScanning = false;
         readerEl.innerHTML = `
@@ -2167,16 +2071,10 @@ async function startScanner() {
 
 async function stopScanner() {
     flashOn = false;
-    zoomOn = false;
     const flashBtn = document.getElementById('btn-flash');
-    const zoomBtn = document.getElementById('btn-zoom');
     if (flashBtn) {
         flashBtn.classList.add('hidden');
         flashBtn.textContent = '🔦 فلاش';
-    }
-    if (zoomBtn) {
-        zoomBtn.classList.add('hidden');
-        zoomBtn.textContent = '🔍 تكبير 2x';
     }
     const track = getActiveVideoTrack();
     if (track && track.applyConstraints) {
@@ -2248,7 +2146,7 @@ function extractPriceFromOFF(p) {
 
 function mapCategoryToArabic(offCat = '') {
     const c = offCat.toLowerCase();
-    if (c.includes('beverage') || c.includes('boisson') || c.includes('drink') || c.includes('water') || c.includes('eau') || c.includes('juice') || c.includes('soda') || c.includes('tea') || c.includes('coffee')) return 'مشروبات';
+    if (c.includes('beverage') || c.includes('boisson') || c.includes('drink') || c.includes('water') || c.includes('juice') || c.includes('soda') || c.includes('tea') || c.includes('coffee')) return 'مشروبات';
     if (c.includes('vegetable') || c.includes('fruit') || c.includes('légume')) return 'خضروات وفواكه';
     if (c.includes('dairy') || c.includes('lait') || c.includes('milk') || c.includes('cheese') || c.includes('fromage') || c.includes('yogurt')) return 'ألبان وأجبان';
     if (c.includes('meat') || c.includes('viande') || c.includes('fish') || c.includes('poisson') || c.includes('chicken')) return 'لحوم وأسماك';
@@ -2375,7 +2273,7 @@ async function fetchProductFromOFF(barcode, customPrice = null, customCat = null
         if (!silent) displaySelectedProduct(normalized, 'تم الجلب وحفظ القيم الغذائية محلياً من Open Food Facts');
         return normalized;
     }
-    if (!silent) showToast('الباركود محفوظ محلياً؛ يمكنك إدخال اسم المنتج وثمنه يدوياً');
+    if (!silent) showToast('لم يُعثر على المنتج في Open Food Facts حالياً');
     return null;
 }
 
@@ -2501,15 +2399,9 @@ async function lookupProduct() {
                 return;
             }
         }
-        await persistScannedDraftRecord();
-        const detBtn = document.getElementById('btn-buy-details');
-        if (detBtn) detBtn.classList.remove('hidden');
-        showToast('الباركود محفوظ محلياً؛ أدخل اسم المنتج وثمنه وسيُحفظ تلقائياً');
+        showToast('المنتج غير موجود في القاعدة، يمكنك إدخاله يدوياً وسيتم حفظه');
     } else {
-        await persistScannedDraftRecord();
-        const detBtn = document.getElementById('btn-buy-details');
-        if (detBtn) detBtn.classList.remove('hidden');
-        showToast('أنت أوفلاين: تم حفظ الرقم محلياً، أدخل اسم المنتج وثمنه');
+        showToast('أنت أوفلاين والمنتج غير محفوظ محلياً. أدخل بياناته وسيُحفظ تلقائياً');
     }
 }
 
@@ -2528,8 +2420,6 @@ async function displaySelectedProduct(prod, sourceMsg) {
     if (!prod.health_profile) prod.health_profile = computeHealthProfile(prod);
 
     document.getElementById('prod-preview-box').classList.remove('hidden');
-    const detBtn = document.getElementById('btn-buy-details');
-    if (detBtn) detBtn.classList.remove('hidden');
     document.getElementById('prod-img').src = prod.image_url || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E';
     document.getElementById('prod-display-name').textContent = prod.product_name;
     document.getElementById('prod-display-brand').textContent = `${prod.brands || ''} ${prod.quantity ? '• ' + prod.quantity : ''}`;
@@ -3097,8 +2987,6 @@ async function confirmPurchase() {
     document.getElementById('buy-price').value = '';
     document.getElementById('buy-qty').value = '1';
     document.getElementById('prod-preview-box').classList.add('hidden');
-    const detBtn = document.getElementById('btn-buy-details');
-    if (detBtn) detBtn.classList.add('hidden');
     document.getElementById('health-nutrition-box').classList.add('hidden');
     document.getElementById('buy-consensus-box').classList.add('hidden');
     document.getElementById('off-full-details').classList.add('hidden');
@@ -3478,7 +3366,7 @@ async function saveCatalogProductEdit() {
 
     if (validP !== null) {
         await submitPriceVoteAndPublishProduct(prod, validP);
-        showToast('تم حفظ الثمن ورفع المنتج مع قيمه الغذائية ومؤشراته إلى القاعدة المشتركة ✓');
+        showToast('تم حفظ الثمن ومشاركته مع القيم الغذائية ومؤشراته في القاعدة المشتركة ✓');
     } else {
         showToast('تم حفظ التعديل محلياً ✓');
     }
