@@ -233,6 +233,7 @@
     <!-- Firebase SDK (Compat for smooth single-file HTML execution) + ES Module config -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
     <script type="module">
@@ -958,56 +959,151 @@ function switchAuth(view) {
 }
 
 function getUsers() {
-    return JSON.parse(localStorage.getItem('baztami_users') || '{}');
+    try { return JSON.parse(localStorage.getItem('baztami_users') || '{}'); }
+    catch (_) { return {}; }
 }
 
-function handleRegister() {
+// Baztami accounts use Firebase Authentication. To keep the existing
+// username-based screen, usernames are mapped to a Firebase-compatible alias.
+// The alias is only an authentication identifier, not a real email address.
+function usernameToAuthEmail(username) {
+    // Stable compact alias so Arabic and other Unicode usernames are supported.
+    const value = String(username || '').trim().normalize('NFKC').toLowerCase();
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (let i = 0; i < value.length; i++) {
+        const c = value.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+    }
+    const a = (h1 >>> 0).toString(16).padStart(8, '0');
+    const b = (h2 >>> 0).toString(16).padStart(8, '0');
+    return 'u' + a + b + '@baztami.app';
+}
+
+function validUsername(username) {
+    const value = String(username || '').trim();
+    return Array.from(value).length >= 3 && Array.from(value).length <= 30 &&
+        !/[.#$\[\]/\\\u0000-\u001f]/.test(value);
+}
+
+function normalizeAppData(data) {
+    const d = data && typeof data === 'object' ? data : {};
+    if (!Array.isArray(d.wallets)) d.wallets = [];
+    if (!Array.isArray(d.transactions)) d.transactions = [];
+    if (!Array.isArray(d.tags)) d.tags = ['تدبير', 'تبذير'];
+    if (!d.prices || typeof d.prices !== 'object') d.prices = {};
+    return d;
+}
+
+async function enterApplication(username, uid) {
+    currentUser = username;
+    window.baztamiAuthUid = uid;
+    localStorage.setItem('baztami_session', username);
+    localStorage.setItem('baztami_auth_uid', uid);
+    await loadUserData();
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    document.getElementById('welcome-user').textContent = 'مرحباً، ' + username;
+    refreshAllUI();
+    if (navigator.onLine) {
+        // Pull cloud data first; if none exists, upload this device's local data.
+        const found = await pullUserDataFromFirebase(false);
+        if (!found) await saveUserDataToFirebase(currentUser, appData);
+        await syncProductsToFirebase();
+    }
+}
+
+async function handleRegister() {
     const user = document.getElementById('reg-user').value.trim();
     const pass = document.getElementById('reg-pass').value;
     const secQ = document.getElementById('reg-sec-q').value.trim();
     const secA = document.getElementById('reg-sec-a').value.trim().toLowerCase();
 
     if (!user || !pass || !secQ || !secA) return showToast('يرجى ملء جميع الحقول');
+    if (!validUsername(user)) return showToast('اسم المستخدم يجب أن يكون بين 3 و30 حرفاً');
+    if (pass.length < 6) return showToast('كلمة السر يجب ألا تقل عن 6 أحرف');
+    if (!initFirebaseCompat() || !fbAuth) return showToast('تعذر الاتصال بخدمة الحسابات. تحقق من تحميل Firebase');
     const users = getUsers();
-    if (users[user]) return showToast('اسم المستخدم موجود مسبقاً');
+    if (users[user]) return showToast('اسم المستخدم موجود على هذا الجهاز');
 
-    users[user] = { pass, secQ, secA };
-    localStorage.setItem('baztami_users', JSON.stringify(users));
-    
-    // Initialize default user data
-    const defaultData = {
-        wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
-        transactions: [],
-        tags: ['تدبير', 'تبذير'],
-        prices: {}
-    };
-    localStorage.setItem('baztami_data_' + user, JSON.stringify(defaultData));
-    showToast('تم إنشاء الحساب بنجاح! سجل دخولك الآن');
-    switchAuth('login');
+    try {
+        const credential = await fbAuth.createUserWithEmailAndPassword(usernameToAuthEmail(user), pass);
+        const uid = credential.user.uid;
+        const defaultData = {
+            wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
+            transactions: [], tags: ['تدبير', 'تبذير'], prices: {}
+        };
+        // Security answers are kept only on this device; never upload passwords or answers.
+        users[user] = { secQ, secA, uid };
+        localStorage.setItem('baztami_users', JSON.stringify(users));
+        localStorage.setItem('baztami_data_' + user, JSON.stringify(defaultData));
+        appData = defaultData;
+        await saveUserDataToFirebase(user, defaultData);
+        showToast('تم إنشاء الحساب وحفظه سحابياً بنجاح');
+        await enterApplication(user, uid);
+    } catch (e) {
+        console.error('Registration error:', e);
+        const code = e && e.code;
+        if (code === 'auth/email-already-in-use') showToast('اسم المستخدم مستخدم مسبقاً');
+        else if (code === 'auth/weak-password') showToast('كلمة السر ضعيفة؛ استخدم 6 أحرف على الأقل');
+        else if (code === 'auth/network-request-failed') showToast('تعذر الاتصال بالإنترنت');
+        else showToast('فشل إنشاء الحساب: ' + (e.message || code || 'خطأ غير معروف'));
+    }
 }
 
-function handleLogin() {
+async function handleLogin() {
     const user = document.getElementById('login-user').value.trim();
     const pass = document.getElementById('login-pass').value;
-    const users = getUsers();
+    if (!user || !pass) return showToast('أدخل اسم المستخدم وكلمة السر');
+    if (!validUsername(user)) return showToast('أدخل اسم المستخدم الذي أنشأت به الحساب');
+    if (!initFirebaseCompat() || !fbAuth) return showToast('تعذر الاتصال بخدمة الحسابات');
 
-    if (users[user] && users[user].pass === pass) {
-        currentUser = user;
-        localStorage.setItem('baztami_session', user);
-        loadUserData();
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('main-app').classList.remove('hidden');
-        document.getElementById('welcome-user').textContent = 'مرحباً، ' + user;
-        refreshAllUI();
-    } else {
-        showToast('بيانات الدخول غير صحيحة');
+    const users = getUsers();
+    const legacy = users[user];
+    try {
+        let credential;
+        try {
+            credential = await fbAuth.signInWithEmailAndPassword(usernameToAuthEmail(user), pass);
+        } catch (signInError) {
+            // One-time migration for accounts created by the old local-only version.
+            if (legacy && legacy.pass === pass &&
+                (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential')) {
+                credential = await fbAuth.createUserWithEmailAndPassword(usernameToAuthEmail(user), pass);
+                users[user] = { secQ: legacy.secQ || '', secA: legacy.secA || '', uid: credential.user.uid };
+                localStorage.setItem('baztami_users', JSON.stringify(users));
+                const localData = normalizeAppData(JSON.parse(localStorage.getItem('baztami_data_' + user) || '{}'));
+                appData = localData;
+                await saveUserDataToFirebase(user, localData);
+            } else {
+                throw signInError;
+            }
+        }
+        const uid = credential.user.uid;
+        if (!users[user]) {
+            users[user] = { uid };
+            localStorage.setItem('baztami_users', JSON.stringify(users));
+        } else if (users[user].uid !== uid) {
+            users[user].uid = uid;
+            localStorage.setItem('baztami_users', JSON.stringify(users));
+        }
+        await enterApplication(user, uid);
+    } catch (e) {
+        console.error('Login error:', e);
+        if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' ||
+            e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-email') {
+            showToast('اسم المستخدم أو كلمة السر غير صحيحة');
+        } else if (e.code === 'auth/network-request-failed') {
+            showToast('تعذر الاتصال بالإنترنت؛ يلزم الاتصال لتسجيل الدخول من هذا الجهاز');
+        } else {
+            showToast('تعذر تسجيل الدخول: ' + (e.message || e.code || 'خطأ غير معروف'));
+        }
     }
 }
 
 function loadSecurityQuestion() {
     const user = document.getElementById('rec-user').value.trim();
     const users = getUsers();
-    if (users[user]) {
+    if (users[user] && users[user].secQ) {
         document.getElementById('rec-q-label').textContent = 'سؤال الأمان: ' + users[user].secQ;
         document.getElementById('rec-q-box').classList.remove('hidden');
     } else {
@@ -1016,46 +1112,42 @@ function loadSecurityQuestion() {
 }
 
 function handleRecover() {
-    const user = document.getElementById('rec-user').value.trim();
-    const ans = document.getElementById('rec-sec-a').value.trim().toLowerCase();
-    const newPass = document.getElementById('rec-new-pass').value;
-    const users = getUsers();
-
-    if (!users[user]) return showToast('المستخدم غير موجود');
-    if (users[user].secA !== ans) return showToast('إجابة سؤال الأمان غير صحيحة');
-    if (!newPass) return showToast('أدخل كلمة السر الجديدة');
-
-    users[user].pass = newPass;
-    localStorage.setItem('baztami_users', JSON.stringify(users));
-    showToast('تم تحديث كلمة السر بنجاح');
-    switchAuth('login');
+    showToast('استعادة كلمة السر السحابية تتم من Firebase Authentication؛ سؤال الأمان القديم يعمل محلياً فقط على الجهاز الذي أنشأ الحساب. تواصل مع مسؤول التطبيق لإعادة ضبط الحساب.');
 }
 
 function logout() {
     stopScanner();
+    if (fbAuth) fbAuth.signOut().catch(e => console.warn('Sign out:', e));
     localStorage.removeItem('baztami_session');
+    localStorage.removeItem('baztami_auth_uid');
     currentUser = null;
+    window.baztamiAuthUid = null;
     document.getElementById('main-app').classList.add('hidden');
     document.getElementById('auth-screen').classList.remove('hidden');
 }
 
-function loadUserData() {
+async function loadUserData() {
     const saved = localStorage.getItem('baztami_data_' + currentUser);
     if (saved) {
-        appData = JSON.parse(saved);
+        try { appData = normalizeAppData(JSON.parse(saved)); }
+        catch (_) { appData = normalizeAppData({}); }
+    } else {
+        appData = normalizeAppData({});
     }
 }
 
 function saveUserData() {
     if (currentUser) {
         localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
-        saveUserDataToFirebase(currentUser, appData);
+        // Cloud save is asynchronous; manual sync is available in the cloud settings.
+        saveUserDataToFirebase(currentUser, appData).catch(e => console.warn('Cloud save:', e));
     }
 }
 
 // ==================== NETWORK & OFFLINE SYNC ====================
 function updateNetworkStatus() {
     const badge = document.getElementById('net-status');
+    if (!badge) return;
     if (navigator.onLine) {
         badge.textContent = '● متصل بالإنترنت';
         badge.className = 'status-badge status-online';
@@ -2619,7 +2711,7 @@ async function deleteCatalogProduct() {
 }
 
 
-// ==================== FIREBASE PERSISTENCE LAYER (RTDB + FIRESTORE) ====================
+// ==================== FIREBASE PERSISTENCE LAYER ====================
 const FIREBASE_CFG_COMPAT = {
     apiKey: "AIzaSyDKbgHYTB24ycSjrnM-wQRFjK0EZaBH7Rc",
     authDomain: "baztami.firebaseapp.com",
@@ -2634,21 +2726,16 @@ const FIREBASE_CFG_COMPAT = {
 let fbCompatApp = null;
 let fbRTDB = null;
 let fbFirestore = null;
+let fbAuth = null;
 
 function initFirebaseCompat() {
     try {
         if (!window.firebase) return false;
-        if (!firebase.apps || firebase.apps.length === 0) {
-            fbCompatApp = firebase.initializeApp(FIREBASE_CFG_COMPAT);
-        } else {
-            fbCompatApp = firebase.app();
-        }
-        if (firebase.database) {
-            fbRTDB = firebase.database();
-        }
-        if (firebase.firestore) {
-            fbFirestore = firebase.firestore();
-        }
+        if (!firebase.apps || firebase.apps.length === 0) fbCompatApp = firebase.initializeApp(FIREBASE_CFG_COMPAT);
+        else fbCompatApp = firebase.app();
+        if (firebase.database) fbRTDB = firebase.database();
+        if (firebase.auth) fbAuth = firebase.auth();
+        if (firebase.firestore) fbFirestore = firebase.firestore();
         return true;
     } catch (err) {
         console.warn("Firebase init warning:", err);
@@ -2660,153 +2747,109 @@ function setFirebaseBadge(state, text) {
     const badge = document.getElementById('fb-sync-badge');
     const detail = document.getElementById('fb-status-detail');
     if (badge) {
-        if (state === 'synced') {
-            badge.style.background = '#d1fae5';
-            badge.style.color = '#065f46';
-            badge.textContent = text || '☁️ محفوظ';
-        } else if (state === 'syncing') {
-            badge.style.background = '#dbeafe';
-            badge.style.color = '#1e40af';
-            badge.textContent = text || '☁️ مزامنة...';
-        } else {
-            badge.style.background = '#fee2e2';
-            badge.style.color = '#991b1b';
-            badge.textContent = text || '☁️ محلي';
-        }
+        badge.style.background = state === 'synced' ? '#d1fae5' : state === 'syncing' ? '#dbeafe' : '#fee2e2';
+        badge.style.color = state === 'synced' ? '#065f46' : state === 'syncing' ? '#1e40af' : '#991b1b';
+        badge.textContent = text || (state === 'synced' ? '☁️ محفوظ' : '☁️ غير متزامن');
     }
-    if (detail && text) {
-        detail.textContent = `المشروع: baztami • الحالة: ${text}`;
-    }
+    if (detail && text) detail.textContent = `المشروع: baztami • الحالة: ${text}`;
 }
 
 function sanitizeFirebaseKey(str) {
     return String(str || 'default').replace(/[.#$/\[\]]/g, '_');
 }
 
+function getCurrentFirebaseUid() {
+    return (fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) || window.baztamiAuthUid || localStorage.getItem('baztami_auth_uid');
+}
+
 async function saveUserDataToFirebase(userKey, payload) {
-    if (!userKey) return false;
-    initFirebaseCompat();
+    const uid = getCurrentFirebaseUid();
+    if (!userKey || !uid) return false;
+    if (!initFirebaseCompat() || !fbRTDB) return false;
     if (!navigator.onLine) {
         setFirebaseBadge('offline', '☁️ أوفلاين (محلي)');
         return false;
     }
     setFirebaseBadge('syncing', '☁️ جاري الحفظ...');
-    const safeUser = sanitizeFirebaseKey(userKey);
-    const allUsers = getUsers();
-    const record = {
-        user: userKey,
-        updatedAt: new Date().toISOString(),
-        data: payload,
-        usersMap: allUsers
-    };
-    let ok = false;
     try {
-        if (fbRTDB) {
-            await fbRTDB.ref('baztami_users_data/' + safeUser).set(record);
-            ok = true;
-        }
-    } catch (e) {
-        console.warn('RTDB write failed:', e);
-    }
-    try {
-        if (fbFirestore) {
-            await fbFirestore.collection('baztami_users').doc(safeUser).set(record, { merge: true });
-            ok = true;
-        }
-    } catch (e) {
-        console.warn('Firestore write failed:', e);
-    }
-    if (ok) {
+        const safeData = normalizeAppData(JSON.parse(JSON.stringify(payload || {})));
+        // Never upload local account lists, passwords, security answers, or credentials.
+        await fbRTDB.ref('users/' + uid + '/appData').set(safeData);
+        await fbRTDB.ref('users/' + uid + '/profile').update({
+            username: String(userKey),
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
         setFirebaseBadge('synced', '☁️ متزامن مع Firebase');
-    } else {
-        setFirebaseBadge('offline', '☁️ محفوظ محلياً');
+        return true;
+    } catch (e) {
+        console.error('Firebase save failed:', e);
+        setFirebaseBadge('offline', '☁️ تعذر الحفظ السحابي');
+        return false;
     }
-    return ok;
 }
 
 async function syncProductsToFirebase() {
-    if (!db || !currentUser || !navigator.onLine) return;
-    initFirebaseCompat();
-    if (!fbRTDB) return;
+    const uid = getCurrentFirebaseUid();
+    if (!db || !uid || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
     try {
         const prods = await dbGetAll('products');
         const mapObj = {};
-        for (const p of prods.slice(0, 500)) {
-            if (p && p.code) {
-                mapObj[sanitizeFirebaseKey(p.code)] = p;
-            }
+        for (const product of prods.slice(0, 1000)) {
+            if (product && product.code) mapObj[sanitizeFirebaseKey(product.code)] = product;
         }
-        const safeUser = sanitizeFirebaseKey(currentUser);
-        await fbRTDB.ref('baztami_products/' + safeUser).set({
+        await fbRTDB.ref('users/' + uid + '/products').set({
             count: prods.length,
-            updatedAt: new Date().toISOString(),
+            updatedAt: firebase.database.ServerValue.TIMESTAMP,
             items: mapObj
         });
     } catch (e) {
-        console.warn('Products sync to Firebase skipped:', e);
+        console.warn('Products sync failed:', e);
+    }
+}
+
+async function pullUserDataFromFirebase(showMessage = true) {
+    const uid = getCurrentFirebaseUid();
+    if (!uid || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return false;
+    setFirebaseBadge('syncing', '☁️ جاري الجلب...');
+    try {
+        const snap = await fbRTDB.ref('users/' + uid + '/appData').get();
+        if (!snap.exists()) return false;
+        appData = normalizeAppData(snap.val());
+        localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
+
+        const productsSnap = await fbRTDB.ref('users/' + uid + '/products/items').get();
+        if (productsSnap.exists() && db) {
+            const items = Object.values(productsSnap.val() || {});
+            if (items.length) {
+                await dbClear('products');
+                await dbPutBatch('products', items);
+            }
+        }
+        refreshAllUI();
+        setFirebaseBadge('synced', '☁️ تم الاسترجاع من السحابة');
+        if (showMessage) showToast('تم استرجاع بياناتك من Firebase بنجاح ✓');
+        return true;
+    } catch (e) {
+        console.error('Firebase restore failed:', e);
+        setFirebaseBadge('offline', '☁️ تعذر الاسترجاع');
+        if (showMessage) showToast('فشل الاسترجاع؛ تحقق من قواعد Firebase والاتصال');
+        return false;
     }
 }
 
 async function syncAllToFirebaseNow() {
     if (!currentUser) return showToast('سجل الدخول أولاً');
-    saveUserData();
     const ok = await saveUserDataToFirebase(currentUser, appData);
     await syncProductsToFirebase();
-    if (ok) {
-        showToast('تم رفع وحفظ جميع البيانات في Firebase بنجاح ✓');
-    } else {
-        showToast('تم الحفظ محلياً (تحقق من الاتصال بالإنترنت أو قواعد Firebase)');
-    }
+    if (ok) showToast('تم رفع وحفظ بياناتك في Firebase بنجاح ✓');
+    else showToast('تعذر الحفظ السحابي؛ تحقق من قواعد Firebase والاتصال');
 }
 
 async function pullAllFromFirebaseNow() {
     if (!currentUser) return showToast('سجل الدخول أولاً');
     if (!navigator.onLine) return showToast('يلزم الاتصال بالإنترنت للاسترجاع من Firebase');
-    initFirebaseCompat();
-    setFirebaseBadge('syncing', '☁️ جاري الجلب...');
-    const safeUser = sanitizeFirebaseKey(currentUser);
-    let remoteRecord = null;
-    try {
-        if (fbRTDB) {
-            const snap = await fbRTDB.ref('baztami_users_data/' + safeUser).get();
-            if (snap.exists()) remoteRecord = snap.val();
-        }
-    } catch (e) {}
-    if (!remoteRecord && fbFirestore) {
-        try {
-            const doc = await fbFirestore.collection('baztami_users').doc(safeUser).get();
-            if (doc.exists) remoteRecord = doc.data();
-        } catch (e) {}
-    }
-
-    if (remoteRecord && remoteRecord.data) {
-        appData = remoteRecord.data;
-        if (!Array.isArray(appData.wallets)) appData.wallets = [];
-        if (!Array.isArray(appData.transactions)) appData.transactions = [];
-        if (!Array.isArray(appData.tags)) appData.tags = ['تدبير', 'تبذير'];
-        if (!appData.prices) appData.prices = {};
-        localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
-
-        if (fbRTDB) {
-            try {
-                const pSnap = await fbRTDB.ref('baztami_products/' + safeUser + '/items').get();
-                if (pSnap.exists()) {
-                    const itemsObj = pSnap.val() || {};
-                    const arr = Object.values(itemsObj);
-                    if (arr.length > 0 && db) {
-                        await dbPutBatch('products', arr);
-                    }
-                }
-            } catch (_) {}
-        }
-
-        refreshAllUI();
-        setFirebaseBadge('synced', '☁️ مسترجع من Firebase');
-        showToast('تم استرجاع بياناتك من Firebase بنجاح ✓');
-    } else {
-        setFirebaseBadge('offline', '☁️ لا توجد بيانات سحابية بعد');
-        showToast('لا توجد بيانات محفوظة لهذا الحساب في Firebase بعد');
-    }
+    const ok = await pullUserDataFromFirebase(true);
+    if (!ok) showToast('لا توجد بيانات سحابية لهذا الحساب أو تعذر الوصول إليها');
 }
 
 // ==================== INIT ====================
@@ -2814,15 +2857,33 @@ window.addEventListener('DOMContentLoaded', async () => {
     initFirebaseCompat();
     await initDB();
     updateNetworkStatus();
-    const sessionUser = localStorage.getItem('baztami_session');
-    const users = getUsers();
-    if (sessionUser && users[sessionUser]) {
-        currentUser = sessionUser;
-        loadUserData();
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('main-app').classList.remove('hidden');
-        document.getElementById('welcome-user').textContent = 'مرحباً، ' + currentUser;
-        refreshAllUI();
+
+    if (fbAuth) {
+        fbAuth.onAuthStateChanged(async (firebaseUser) => {
+            if (!firebaseUser) return;
+            const sessionUser = localStorage.getItem('baztami_session');
+            const users = getUsers();
+            const matched = Object.keys(users).find(name => users[name] && users[name].uid === firebaseUser.uid);
+            const username = matched || sessionUser;
+            if (!username) return;
+            if (!users[username]) users[username] = {};
+            users[username].uid = firebaseUser.uid;
+            localStorage.setItem('baztami_users', JSON.stringify(users));
+            currentUser = username;
+            window.baztamiAuthUid = firebaseUser.uid;
+            localStorage.setItem('baztami_session', username);
+            localStorage.setItem('baztami_auth_uid', firebaseUser.uid);
+            await loadUserData();
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('welcome-user').textContent = 'مرحباً، ' + username;
+            refreshAllUI();
+            if (navigator.onLine) {
+                const found = await pullUserDataFromFirebase(false);
+                if (!found) await saveUserDataToFirebase(username, appData);
+                await syncProductsToFirebase();
+            }
+        });
     }
 });
 </script>
