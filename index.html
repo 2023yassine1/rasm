@@ -107,6 +107,18 @@
             border: 1px solid var(--border); margin-bottom: 12px; align-items: center;
         }
         .product-preview img { width: 65px; height: 65px; object-fit: contain; border-radius: 8px; background: #fff; }
+        .no-photo-box {
+            width: 65px; height: 65px; border-radius: 8px; background: #f1f5f9;
+            border: 1px dashed #cbd5e1; color: #64748b; font-size: 0.72rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; text-align: center;
+            padding: 4px; flex-shrink: 0;
+        }
+
+        /* Capture Image Box when no image exists */
+        .capture-photo-box {
+            background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 12px;
+            padding: 10px 12px; margin-bottom: 12px;
+        }
 
         /* Nutrition & Health Panel */
         .health-card {
@@ -252,6 +264,11 @@
         }
         .market-img-wrap img {
             max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px;
+        }
+        .market-no-img {
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+            color: #64748b; font-size: 0.82rem; font-weight: 700; background: #f1f5f9;
+            border-radius: 8px; border: 1px dashed #cbd5e1;
         }
         .market-cat-badge {
             position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.72);
@@ -539,11 +556,24 @@
             </div>
 
             <div id="prod-preview-box" class="product-preview hidden">
-                <img id="prod-img" src="data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E" alt="صورة المنتج">
+                <img id="prod-img" class="hidden" src="" alt="صورة المنتج">
+                <div id="prod-no-photo" class="no-photo-box">بدون صورة</div>
                 <div style="flex:1;">
                     <div id="prod-display-name" style="font-weight:700; font-size:0.95rem;"></div>
                     <div id="prod-display-brand" style="font-size:0.8rem; color:var(--text-muted);"></div>
                     <div id="prod-source-badge" style="font-size:0.72rem; color:var(--primary-dark); margin-top:2px;"></div>
+                </div>
+            </div>
+
+            <!-- Capture/Attach Photo Box when no image is found -->
+            <div id="buy-capture-photo-box" class="capture-photo-box hidden">
+                <div style="font-size:0.82rem; font-weight:700; color:#92400e; margin-bottom:6px;">
+                    📸 هذا المنتج بدون صورة حالياً — التقط أو اختر صورة ليتم حفظها في القاعدة المشتركة لجميع المستخدمين:
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <input type="file" id="buy-photo-file" accept="image/*" capture="environment" style="font-size:0.78rem; padding:6px; flex:1; min-width:170px;" onchange="handleBuyPhotoSelected(event)">
+                    <img id="buy-photo-preview" class="hidden" src="" style="width:44px; height:44px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid #e2e8f0;">
+                    <button type="button" id="btn-clear-buy-photo" class="btn btn-outline btn-sm hidden" onclick="clearBuyCapturedPhoto()">✕</button>
                 </div>
             </div>
 
@@ -790,6 +820,13 @@
         </div>
 
         <div class="card">
+            <div class="card-title">سياسة الصور المطبقة حالياً (تلقائية من الأدمن)</div>
+            <div id="active-image-policy-summary" style="font-size:0.82rem; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+                Open Food Facts / البيانات المحملة أولاً ← القاعدة المشتركة ← "بدون صورة"
+            </div>
+        </div>
+
+        <div class="card">
             <div class="card-title">النسخ الاحتياطي والمزامنة السحابية (Firebase)</div>
             <p id="fb-status-detail" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
                 المشروع: baztam-2fc49 • يُخزَّن في القاعدة المشتركة فقط ما تم شراؤه أو تعديله مع كامل قيمه الغذائية ومؤشراته.
@@ -809,8 +846,29 @@
                 <button class="btn btn-outline btn-sm" onclick="loadAdminUsersList()">🔄 تحديث</button>
             </div>
             <p style="font-size:0.78rem; color:#7f1d1d; margin-bottom:10px;">
-                أول مستخدم يسجّل في النظام يحصل تلقائياً على صلاحيات الأدمن: ترقية مستخدمين، إيقاف/حظر مستخدم، مسح بيانات مستخدم محدد، أو مسح عقد/قاعدة Firebase بالكامل.
+                أول مستخدم يسجّل في النظام يحصل تلقائياً على صلاحيات الأدمن: التحكم في إظهار الصور تلقائياً، ترقية مستخدمين، إيقاف/حظر مستخدم، مسح بيانات مستخدم محدد، أو مسح عقد/قاعدة Firebase بالكامل.
             </p>
+
+            <!-- ADMIN IMAGE POLICY SETTINGS -->
+            <div class="detail-section" style="background:#fff; border-color:#fecaca; margin-bottom:12px;">
+                <div class="detail-section-title" style="color:#991b1b;">🖼️ إعدادات إظهار الصور تلقائياً (يصل التحديث لجميع المستخدمين)</div>
+                <div class="form-group">
+                    <label>أولوية البحث عن الصورة التلقائية</label>
+                    <select id="admin-img-mode">
+                        <option value="off_then_shared">1. Open Food Facts / البيانات المحملة ← 2. القاعدة المشتركة ← 3. "بدون صورة"</option>
+                        <option value="off_only">1. Open Food Facts / البيانات المحملة فقط ← وإلا "بدون صورة"</option>
+                        <option value="shared_first">1. القاعدة المشتركة ← 2. Open Food Facts / البيانات المحملة ← 3. "بدون صورة"</option>
+                    </select>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; font-weight:700; margin-bottom:10px; cursor:pointer;">
+                    <input type="checkbox" id="admin-auto-save-purchase-img" style="width:auto;" checked>
+                    حفظ الصورة الملتقطة عند الشراء في القاعدة المشتركة تلقائياً إذا لم تكن للمنتج صورة
+                </label>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminImageSettings()">💾 حفظ ونشر التحديث للمستخدمين</button>
+                    <span id="admin-img-version-label" style="font-size:0.74rem; color:#64748b;">الإصدار: v1</span>
+                </div>
+            </div>
 
             <div class="form-group">
                 <label>ترقية مستخدم جديد إلى أدمن (بإدخال UID الخاص به)</label>
@@ -903,7 +961,8 @@
                 <button class="btn btn-outline btn-sm" onclick="closeCatalogEditModal()">✕</button>
             </div>
             <div style="text-align:center; margin-bottom:10px;">
-                <img id="cat-edit-img" src="" style="width:80px; height:80px; object-fit:contain; border-radius:10px; background:#f8fafc; border:1px solid var(--border); padding:4px;">
+                <img id="cat-edit-img" class="hidden" src="" style="width:80px; height:80px; object-fit:contain; border-radius:10px; background:#f8fafc; border:1px solid var(--border); padding:4px; margin:0 auto;">
+                <div id="cat-edit-no-img" class="no-photo-box hidden" style="width:80px; height:80px; margin:0 auto;">بدون صورة</div>
                 <div id="cat-edit-code-badge" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"></div>
             </div>
             <input type="hidden" id="cat-edit-code">
@@ -1063,19 +1122,252 @@ function dbDelete(storeName, key) {
     });
 }
 
-// ==================== IMAGE PRIORITY RESOLVER ====================
-// الأولوية لصورة Open Food Facts إذا كانت متوفرة، وإلا يعتمد رابط الصورة المخزّن في الكود/القاعدة المشتركة
+// ==================== ADMIN IMAGE POLICY & RESOLUTION ====================
+const DEFAULT_IMAGE_POLICY = {
+    mode: 'off_then_shared', // 'off_then_shared' | 'off_only' | 'shared_first'
+    autoSavePurchaseImage: true,
+    version: 1,
+    updatedAt: 0
+};
+
+let currentImagePolicy = { ...DEFAULT_IMAGE_POLICY };
+let sharedCatalogCacheByCode = new Map();
+let buyCapturedPhotoDataUrl = '';
+
+function loadCachedImagePolicy() {
+    try {
+        const raw = localStorage.getItem('baztami_image_policy');
+        if (raw) {
+            currentImagePolicy = { ...DEFAULT_IMAGE_POLICY, ...JSON.parse(raw) };
+        }
+    } catch (_) {}
+    renderImagePolicyUI();
+}
+
+function saveCachedImagePolicy(policy) {
+    currentImagePolicy = { ...DEFAULT_IMAGE_POLICY, ...(policy || {}) };
+    try {
+        localStorage.setItem('baztami_image_policy', JSON.stringify(currentImagePolicy));
+    } catch (_) {}
+    renderImagePolicyUI();
+}
+
+function getImagePolicyDescription(mode) {
+    if (mode === 'off_only') {
+        return 'Open Food Facts / البيانات المحملة فقط ← وإلا "بدون صورة"';
+    }
+    if (mode === 'shared_first') {
+        return 'القاعدة المشتركة أولاً ← Open Food Facts / البيانات المحملة ← وإلا "بدون صورة"';
+    }
+    return 'Open Food Facts / البيانات المحملة أولاً ← القاعدة المشتركة ← وإلا "بدون صورة"';
+}
+
+function renderImagePolicyUI() {
+    const summaryEl = document.getElementById('active-image-policy-summary');
+    if (summaryEl) {
+        summaryEl.textContent = `${getImagePolicyDescription(currentImagePolicy.mode)} • حفظ صورة الشراء تلقائياً: ${currentImagePolicy.autoSavePurchaseImage ? 'مفعّل' : 'متوقف'} (v${currentImagePolicy.version || 1})`;
+    }
+    const modeSel = document.getElementById('admin-img-mode');
+    if (modeSel && document.activeElement !== modeSel) {
+        modeSel.value = currentImagePolicy.mode || 'off_then_shared';
+    }
+    const autoSaveChk = document.getElementById('admin-auto-save-purchase-img');
+    if (autoSaveChk && document.activeElement !== autoSaveChk) {
+        autoSaveChk.checked = currentImagePolicy.autoSavePurchaseImage !== false;
+    }
+    const verLbl = document.getElementById('admin-img-version-label');
+    if (verLbl) {
+        verLbl.textContent = `الإصدار: v${currentImagePolicy.version || 1}`;
+    }
+}
+
+function isValidImageSource(src) {
+    const s = String(src || '').trim();
+    if (!s) return false;
+    if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return true;
+    return false;
+}
+
 function isOpenFoodFactsImageUrl(url) {
     const u = String(url || '').trim().toLowerCase();
     return Boolean(u) && (u.includes('openfoodfacts.org') || u.includes('openbeautyfacts.org') || u.includes('openproductsfacts.org'));
 }
 
-function resolveProductImage(offImg, fallbackOrCustomImg) {
-    const a = String(offImg || '').trim();
-    const b = String(fallbackOrCustomImg || '').trim();
-    if (isOpenFoodFactsImageUrl(a)) return a;
-    if (isOpenFoodFactsImageUrl(b)) return b;
-    return a || b || '';
+function resolveProductImage(offImg, fallbackOrCustomImg, code = '') {
+    const offSrc = isValidImageSource(offImg) ? String(offImg).trim() : '';
+    const loadedSrc = isValidImageSource(fallbackOrCustomImg) ? String(fallbackOrCustomImg).trim() : '';
+    const sharedEntry = code ? sharedCatalogCacheByCode.get(String(code).trim()) : null;
+    const sharedSrc = sharedEntry && isValidImageSource(sharedEntry.image_url || sharedEntry.imageUrl)
+        ? String(sharedEntry.image_url || sharedEntry.imageUrl).trim()
+        : '';
+
+    const primaryOffOrLoaded = isOpenFoodFactsImageUrl(offSrc)
+        ? offSrc
+        : (offSrc || loadedSrc);
+
+    const mode = currentImagePolicy.mode || 'off_then_shared';
+
+    if (mode === 'off_only') {
+        return primaryOffOrLoaded || '';
+    }
+    if (mode === 'shared_first') {
+        return sharedSrc || primaryOffOrLoaded || '';
+    }
+    // الافتراضي: Open Food Facts / البيانات المحملة أولاً ثم القاعدة المشتركة ثم بدون صورة
+    return primaryOffOrLoaded || sharedSrc || '';
+}
+
+function setImgElementOrNoPhoto(imgEl, noPhotoEl, imgSrc) {
+    const clean = isValidImageSource(imgSrc) ? String(imgSrc).trim() : '';
+    if (!clean) {
+        if (imgEl) {
+            imgEl.removeAttribute('src');
+            imgEl.classList.add('hidden');
+        }
+        if (noPhotoEl) {
+            noPhotoEl.textContent = 'بدون صورة';
+            noPhotoEl.classList.remove('hidden');
+        }
+        return;
+    }
+    if (imgEl) {
+        imgEl.onerror = function() {
+            this.removeAttribute('src');
+            this.classList.add('hidden');
+            if (noPhotoEl) {
+                noPhotoEl.textContent = 'بدون صورة';
+                noPhotoEl.classList.remove('hidden');
+            }
+        };
+        imgEl.onload = function() {
+            this.classList.remove('hidden');
+            if (noPhotoEl) noPhotoEl.classList.add('hidden');
+        };
+        imgEl.src = clean;
+        imgEl.classList.remove('hidden');
+    }
+    if (noPhotoEl) {
+        noPhotoEl.classList.add('hidden');
+    }
+}
+
+function compressImageFileToDataUrl(file, maxDim = 480, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = () => resolve(String(reader.result || ''));
+            img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+async function handleBuyPhotoSelected(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await compressImageFileToDataUrl(file, 480, 0.72);
+    if (!isValidImageSource(dataUrl)) return showToast('تعذر قراءة الصورة');
+    buyCapturedPhotoDataUrl = dataUrl;
+    const prev = document.getElementById('buy-photo-preview');
+    const clearBtn = document.getElementById('btn-clear-buy-photo');
+    if (prev) {
+        prev.src = dataUrl;
+        prev.classList.remove('hidden');
+    }
+    if (clearBtn) clearBtn.classList.remove('hidden');
+    setImgElementOrNoPhoto(
+        document.getElementById('prod-img'),
+        document.getElementById('prod-no-photo'),
+        dataUrl
+    );
+    showToast('تم تجهيز الصورة؛ ستُحفظ في القاعدة المشتركة عند تأكيد الشراء');
+}
+
+function clearBuyCapturedPhoto() {
+    buyCapturedPhotoDataUrl = '';
+    const inp = document.getElementById('buy-photo-file');
+    if (inp) inp.value = '';
+    const prev = document.getElementById('buy-photo-preview');
+    if (prev) {
+        prev.removeAttribute('src');
+        prev.classList.add('hidden');
+    }
+    const clearBtn = document.getElementById('btn-clear-buy-photo');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    if (currentSelectedProduct) {
+        const resolved = resolveProductImage(currentSelectedProduct.image_url, currentSelectedProduct.imageUrl, currentSelectedProduct.code);
+        setImgElementOrNoPhoto(document.getElementById('prod-img'), document.getElementById('prod-no-photo'), resolved);
+    }
+}
+
+function toggleBuyCapturePhotoBox(hasExistingImg) {
+    const box = document.getElementById('buy-capture-photo-box');
+    if (!box) return;
+    if (hasExistingImg) {
+        box.classList.add('hidden');
+    } else {
+        box.classList.remove('hidden');
+    }
+}
+
+async function reapplyPolicyToAllLocalProducts(refreshUI = true) {
+    if (!db) return;
+    const all = await dbGetAll('products');
+    if (!all.length) return;
+    const updated = [];
+    for (const p of all) {
+        const nextImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
+        if ((p.image_url || '') !== nextImg) {
+            updated.push({ ...p, image_url: nextImg });
+        }
+    }
+    if (updated.length > 0) {
+        await dbPutBatch('products', updated);
+    }
+    if (currentSelectedProduct) {
+        const nextSelImg = buyCapturedPhotoDataUrl || resolveProductImage(
+            currentSelectedProduct.image_url,
+            currentSelectedProduct.imageUrl,
+            currentSelectedProduct.code
+        );
+        setImgElementOrNoPhoto(
+            document.getElementById('prod-img'),
+            document.getElementById('prod-no-photo'),
+            nextSelImg
+        );
+        toggleBuyCapturePhotoBox(Boolean(nextSelImg));
+    }
+    if (refreshUI) {
+        await updateDatabaseStats();
+        if (!document.getElementById('tab-catalog')?.classList.contains('hidden')) {
+            await renderCatalogGrid();
+        }
+        if (!document.getElementById('tab-database')?.classList.contains('hidden')) {
+            await renderLocalProducts();
+        }
+    }
 }
 
 // ==================== STATE & STORAGE ====================
@@ -1384,9 +1676,11 @@ async function openProductDetailsModal(code) {
     const consPrice = hasValidPrice(prod.consensus_price);
     const curr = prod.price_currency || 'MAD';
     const safeCode = String(prod.code).replace(/'/g, "");
-    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl, prod.code);
 
-    const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Crect width=%2790%27 height=%2790%27 rx=%2712%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2713%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
+    const mediaHtml = isValidImageSource(displayImg)
+        ? `<img src="${displayImg}" onerror="this.outerHTML='<div class=\\'no-photo-box\\' style=\\'width:78px;height:78px;\\'>بدون صورة</div>'" style="width:78px; height:78px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid var(--border); padding:4px;">`
+        : `<div class="no-photo-box" style="width:78px; height:78px;">بدون صورة</div>`;
 
     const vitaminsBlock = hp.vitamins && hp.vitamins.length > 0
         ? `<div class="nutri-grid">
@@ -1403,6 +1697,7 @@ async function openProductDetailsModal(code) {
         : '';
 
     const extras = [
+        ['حالة الصورة', isValidImageSource(displayImg) ? 'متوفرة' : 'بدون صورة'],
         ['الباركود', prod.code || '-'],
         ['العلامة التجارية', prod.brands || 'غير محدد'],
         ['وصف المنتج', prod.description || prod.generic_name || '-'],
@@ -1417,7 +1712,7 @@ async function openProductDetailsModal(code) {
 
     document.getElementById('product-details-body').innerHTML = `
         <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
-            <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:78px; height:78px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid var(--border); padding:4px;">
+            ${mediaHtml}
             <div style="flex:1;">
                 <div style="font-weight:800; font-size:1rem; line-height:1.35;">${prod.product_name}</div>
                 <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${prod.brands || prod.code}</div>
@@ -1675,6 +1970,7 @@ async function enterApplication(username, uid) {
         if (navigator.onLine) {
             await pullSharedPricedProductsToLocal(true);
             startLiveSharedCatalogListener();
+            startLiveImagePolicyListener();
 
             const becameAdmin = await claimFirstAdminIfNone(uid, username);
             if (becameAdmin) {
@@ -1792,6 +2088,7 @@ function handleRecover() {
 function logout() {
     stopScanner();
     stopLiveSharedCatalogListener();
+    stopLiveImagePolicyListener();
     const adminPanel = document.getElementById('admin-panel');
     if (adminPanel) adminPanel.classList.add('hidden');
     if (fbAuth) fbAuth.signOut().catch(e => console.warn('Sign out:', e));
@@ -1831,6 +2128,7 @@ function updateNetworkStatus() {
         if (currentUser) {
             pullSharedPricedProductsToLocal(true);
             startLiveSharedCatalogListener();
+            startLiveImagePolicyListener();
             claimFirstAdminIfNone(getCurrentFirebaseUid(), currentUser).then(() => checkIsAdminAndRenderPanel());
         }
     } else {
@@ -1872,7 +2170,7 @@ function switchTab(tabName, el) {
     if (tabName === 'reports') renderReports();
     if (tabName === 'database') { updateDatabaseStats(); renderLocalProducts(); }
     if (tabName === 'catalog') { renderCatalogGrid(); }
-    if (tabName === 'settings') { renderTagsSettings(); checkIsAdminAndRenderPanel(); }
+    if (tabName === 'settings') { renderTagsSettings(); renderImagePolicyUI(); checkIsAdminAndRenderPanel(); }
     if (tabName === 'buy') {
         document.getElementById('buy-date').valueAsDate = new Date();
     }
@@ -2371,7 +2669,7 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
         carbon_footprint: p.nutriments ? (p.nutriments['carbon-footprint_100g'] || '') : '',
         fruits_veg_nuts: p.nutriments ? (p.nutriments['fruits-vegetables-nuts_100g'] || '') : '',
         ph_100g: p.nutriments ? (p.nutriments['ph_100g'] || '') : '',
-        image_url: resolveProductImage(offImg, fallbackCodeImg),
+        image_url: resolveProductImage(offImg, fallbackCodeImg, code),
         imageUrl: fallbackCodeImg || offImg || '',
         image_ingredients_url: p.image_ingredients_url || '',
         image_nutrition_url: p.image_nutrition_url || '',
@@ -2415,8 +2713,11 @@ async function fetchProductFromOFF(barcode, customPrice = null, customCat = null
     const data = await fetchJSONFast(endpoints, 6500);
     if (data && (data.status === 1 || data.status === '1') && data.product) {
         const normalized = normalizeOFFProduct(data, customPrice, customCat);
-        // الأولوية لصورة Open Food Facts إذا وجدت، وإلا الاحتفاظ بصورة الكود الموجودة مسبقاً
-        normalized.image_url = resolveProductImage(normalized.image_url, existingLocal?.imageUrl || existingLocal?.image_url);
+        normalized.image_url = resolveProductImage(
+            normalized.image_url,
+            existingLocal?.imageUrl || existingLocal?.image_url,
+            cleanCode
+        );
         if (existingLocal?.imageUrl) normalized.imageUrl = existingLocal.imageUrl;
         await dbPut('products', normalized);
         if (publishShared && hasValidPrice(normalized.price_mad) !== null) {
@@ -2503,6 +2804,7 @@ async function selectAndStoreLiveOFF(code) {
     const item = liveOffSuggestionsCache[code];
     if (!item) return;
     item.health_profile = computeHealthProfile(item);
+    item.image_url = resolveProductImage(item.image_url, item.imageUrl, item.code);
     await dbPut('products', item);
     updateDatabaseStats();
     document.getElementById('prod-barcode').value = item.code;
@@ -2572,12 +2874,22 @@ async function displaySelectedProduct(prod, sourceMsg) {
     currentSelectedProduct = prod;
     if (!prod.health_profile) prod.health_profile = computeHealthProfile(prod);
 
-    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
+    clearBuyCapturedPhoto();
+
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl, prod.code);
     document.getElementById('prod-preview-box').classList.remove('hidden');
-    document.getElementById('prod-img').src = displayImg || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E';
+    setImgElementOrNoPhoto(
+        document.getElementById('prod-img'),
+        document.getElementById('prod-no-photo'),
+        displayImg
+    );
+    toggleBuyCapturePhotoBox(Boolean(displayImg));
+
     document.getElementById('prod-display-name').textContent = prod.product_name;
     document.getElementById('prod-display-brand').textContent = `${prod.brands || ''} ${prod.quantity ? '• ' + prod.quantity : ''}`;
-    document.getElementById('prod-source-badge').textContent = sourceMsg;
+    document.getElementById('prod-source-badge').textContent = displayImg
+        ? sourceMsg
+        : `${sourceMsg} • بدون صورة`;
 
     renderHealthAndNutritionPanel(prod);
 
@@ -2595,6 +2907,7 @@ async function displaySelectedProduct(prod, sourceMsg) {
     const n = prod.nutriments || {};
     const fields = [
         ['الباركود (code)', prod.code],
+        ['حالة الصورة', displayImg ? 'متوفرة' : 'بدون صورة'],
         ['نسبة الصحة التقديرية', `${prod.health_profile.score}% (${prod.health_profile.verdict})`],
         ['درجة المعالجة (NOVA) / Nutri-Score', `${prod.health_profile.nova} / ${prod.health_profile.grade}`],
         ['رابط المنتج (url)', prod.url],
@@ -2824,6 +3137,7 @@ async function startBulkDownload(unlimited = false) {
             if (seenCodes.has(item.code)) continue;
             seenCodes.add(item.code);
             item.health_profile = computeHealthProfile(item);
+            item.image_url = resolveProductImage(item.image_url, item.imageUrl, item.code);
             batch.push(item);
             sessionSaved++;
         }
@@ -2911,23 +3225,25 @@ async function renderLocalProducts() {
         return;
     }
 
-    const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E";
-
     list.innerHTML = filtered.slice(0, 100).map(p => {
         const curr = p.price_currency || 'MAD';
         const effPrice = getEffectiveProductPrice(p);
         const customP = hasValidPrice(appData.prices[p.code]);
         const consP = hasValidPrice(p.consensus_price);
         const hp = p.health_profile || computeHealthProfile(p);
-        const displayImg = resolveProductImage(p.image_url, p.imageUrl);
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
         let priceText = effPrice ? `${effPrice} ${curr}` : 'بدون سعر مسجل';
         if (customP !== null && consP !== null && Math.abs(customP - consP) > 0.01) {
             priceText += ` • متداول: ${consP} ${curr}`;
         }
         const safeCode = String(p.code).replace(/'/g, "");
+        const thumbHtml = isValidImageSource(displayImg)
+            ? `<img src="${displayImg}" onerror="this.outerHTML='<div class=\\'no-photo-box\\' style=\\'width:48px;height:48px;font-size:0.65rem;\\'>بدون صورة</div>'" style="width:48px; height:48px; object-fit:contain; border-radius:8px; background:#f8fafc;">`
+            : `<div class="no-photo-box" style="width:48px; height:48px; font-size:0.65rem;">بدون صورة</div>`;
+
         return `
         <div class="tx-item" style="gap:10px; align-items:flex-start;">
-            <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:48px; height:48px; object-fit:contain; border-radius:8px; background:#f8fafc;">
+            ${thumbHtml}
             <div style="flex:1;">
                 <div style="font-weight:700; font-size:0.9rem;">${p.product_name}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted);">الباركود: ${p.code} • ${p.mapped_category || 'مواد غذائية'} • صحة ${hp.score}%${p.brands ? ' • ' + p.brands : ''}</div>
@@ -3072,7 +3388,7 @@ async function loadProductToBuy(code) {
     await selectLocalProduct(code);
 }
 
-// ==================== PURCHASE CONFIRMATION ====================
+// ==================== PURCHASE CONFIRMATION (WITH AUTO PHOTO CAPTURE & SHARED SAVE) ====================
 async function confirmPurchase() {
     const barcode = document.getElementById('prod-barcode').value.trim();
     const name = document.getElementById('buy-name').value.trim();
@@ -3100,6 +3416,13 @@ async function confirmPurchase() {
     const existingProd = await dbGet('products', prodCode);
     const baseProd = existingProd || currentSelectedProduct || {};
 
+    const currentResolvedImg = resolveProductImage(baseProd.image_url, baseProd.imageUrl, prodCode);
+    const shouldAttachCapturedImg = !currentResolvedImg &&
+        isValidImageSource(buyCapturedPhotoDataUrl) &&
+        (currentImagePolicy.autoSavePurchaseImage !== false);
+
+    const finalImg = currentResolvedImg || (shouldAttachCapturedImg ? buyCapturedPhotoDataUrl : '');
+
     const prodRecord = {
         ...baseProd,
         code: prodCode,
@@ -3108,12 +3431,13 @@ async function confirmPurchase() {
         price_mad: unitPriceRounded,
         price_currency: baseProd.price_currency || 'MAD',
         countries: baseProd.countries || 'المغرب',
-        image_url: resolveProductImage(baseProd.image_url, baseProd.imageUrl)
+        image_url: finalImg,
+        imageUrl: finalImg || baseProd.imageUrl || ''
     };
     prodRecord.health_profile = computeHealthProfile(prodRecord);
 
     await dbPut('products', prodRecord);
-    await submitPriceVoteAndPublishProduct(prodRecord, unitPriceRounded);
+    await submitPriceVoteAndPublishProduct(prodRecord, unitPriceRounded, false, Boolean(shouldAttachCapturedImg));
 
     if (!navigator.onLine && barcode && /^\d+$/.test(barcode)) {
         await dbPut('syncQueue', { barcode, price: unitPriceRounded, category, date, publishShared: true });
@@ -3138,6 +3462,8 @@ async function confirmPurchase() {
     renderRecentTransactions();
     updateDatabaseStats();
 
+    clearBuyCapturedPhoto();
+    document.getElementById('buy-capture-photo-box').classList.add('hidden');
     document.getElementById('prod-barcode').value = '';
     document.getElementById('buy-name').value = '';
     document.getElementById('buy-price').value = '';
@@ -3148,7 +3474,9 @@ async function confirmPurchase() {
     document.getElementById('off-full-details').classList.add('hidden');
     currentSelectedProduct = null;
 
-    showToast(`تم تسجيل الشراء وتخزين المنتج في القاعدة المشتركة ✓`);
+    showToast(shouldAttachCapturedImg
+        ? 'تم تسجيل الشراء وحفظ صورة المنتج في القاعدة المشتركة لجميع المستخدمين ✓'
+        : 'تم تسجيل الشراء وتخزين المنتج في القاعدة المشتركة ✓');
 }
 
 // ==================== CUSTOM TAGS ====================
@@ -3297,6 +3625,7 @@ function refreshAllUI() {
     renderWallets();
     renderTagsDropdown();
     renderRecentTransactions();
+    renderImagePolicyUI();
     updateDatabaseStats();
     updateNetworkStatus();
     document.getElementById('buy-date').valueAsDate = new Date();
@@ -3375,8 +3704,6 @@ async function renderCatalogGrid() {
         return;
     }
 
-    const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%27120%27 viewBox=%270 0 120 120%27%3E%3Crect width=%27120%27 height=%27120%27 rx=%2712%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2715%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
-
     grid.innerHTML = filtered.slice(0, 120).map(p => {
         const safeCode = String(p.code).replace(/'/g, "");
         const isMad = !p.price_currency || p.price_currency === 'MAD';
@@ -3385,18 +3712,22 @@ async function renderCatalogGrid() {
         const customP = hasValidPrice(appData.prices[p.code]);
         const consP = hasValidPrice(p.consensus_price);
         const hp = p.health_profile || computeHealthProfile(p);
-        const displayImg = resolveProductImage(p.image_url, p.imageUrl);
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
         const diffNote = (customP !== null && consP !== null && Math.abs(customP - consP) > 0.01)
             ? `<div style="font-size:0.68rem; color:#1d4ed8; font-weight:600;">المتداول: ${consP} ${p.price_currency || 'MAD'}</div>`
             : '';
         const priceHtml = hasPrice
             ? `<div class="market-price">${effP} <span style="font-size:0.75rem;">${p.price_currency || 'MAD'}</span></div>${diffNote}`
             : `<div class="market-price no-price">حدد السعر</div>`;
+        const imgBlock = isValidImageSource(displayImg)
+            ? `<img src="${displayImg}" onerror="this.outerHTML='<div class=\\'market-no-img\\'>بدون صورة</div>'" alt="${p.product_name}">`
+            : `<div class="market-no-img">بدون صورة</div>`;
+
         return `
         <div class="market-card">
             <div class="market-img-wrap" onclick="openProductDetailsModal('${safeCode}')" style="cursor:pointer;">
                 <span class="market-cat-badge">${p.mapped_category || 'مواد غذائية'}</span>
-                <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.product_name}">
+                ${imgBlock}
             </div>
             <div class="market-body">
                 <div>
@@ -3450,11 +3781,14 @@ async function openCatalogEditModal(code) {
     const prod = await dbGet('products', code);
     if (!prod) return showToast('المنتج غير موجود');
     activeCatalogModalProd = prod;
-    const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2780%27 height=%2780%27 viewBox=%270 0 80 80%27%3E%3Crect width=%2780%27 height=%2780%27 rx=%2710%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2712%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
-    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl, prod.code);
 
     document.getElementById('cat-edit-code').value = prod.code;
-    document.getElementById('cat-edit-img').src = displayImg || fallbackImg;
+    setImgElementOrNoPhoto(
+        document.getElementById('cat-edit-img'),
+        document.getElementById('cat-edit-no-img'),
+        displayImg
+    );
     document.getElementById('cat-edit-code-badge').textContent = `الباركود: ${prod.code}`;
     document.getElementById('cat-edit-name').value = prod.product_name || '';
     document.getElementById('cat-edit-brand').value = prod.brands || '';
@@ -3549,7 +3883,7 @@ async function deleteCatalogProduct() {
     showToast('تم حذف المنتج');
 }
 
-// ==================== FIREBASE PERSISTENCE, SHARED CATALOG & ADMIN PANEL ====================
+// ==================== FIREBASE PERSISTENCE, SHARED CATALOG, LIVE IMAGE POLICY & ADMIN PANEL ====================
 const FIREBASE_CFG_COMPAT = {
   apiKey: "AIzaSyCDSKmz5ChffJK58ij9sqV5UIkQ0DMSlaA",
   authDomain: "baztam-2fc49.firebaseapp.com",
@@ -3566,6 +3900,7 @@ let fbRTDB = null;
 let fbFirestore = null;
 let fbAuth = null;
 let sharedCatalogListenerRef = null;
+let imagePolicyListenerRef = null;
 
 function initFirebaseCompat() {
     try {
@@ -3617,7 +3952,7 @@ function extractSharedPricedRecord(rawItem) {
 
     const offImg = rawItem.image_url || '';
     const customImg = rawItem.imageUrl || '';
-    const resolvedImg = resolveProductImage(offImg, customImg);
+    const rawBestImg = isValidImageSource(offImg) ? offImg : (isValidImageSource(customImg) ? customImg : '');
 
     const record = {
         code,
@@ -3627,7 +3962,7 @@ function extractSharedPricedRecord(rawItem) {
         description: rawItem.description || rawItem.generic_name || '',
         mapped_category: rawItem.mapped_category || rawItem.category || 'مواد غذائية',
         price_currency: rawItem.price_currency || rawItem.currency || 'MAD',
-        image_url: resolvedImg,
+        image_url: rawBestImg,
         imageUrl: customImg || offImg || '',
         countries: rawItem.countries || 'المغرب',
         ingredients_text: rawItem.ingredients_text || rawItem.ingredients || '',
@@ -3653,6 +3988,8 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
     const shared = extractSharedPricedRecord(rawItem);
     if (!shared || !db) return false;
 
+    sharedCatalogCacheByCode.set(shared.code, shared);
+
     const existing = await dbGet('products', shared.code);
     const userCustomPrice = hasValidPrice(appData.prices[shared.code]);
 
@@ -3662,10 +3999,10 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
 
     const existingImg = String((existing && existing.image_url) || '').trim();
     const existingCustomImg = String((existing && existing.imageUrl) || '').trim();
-    // إذا كانت صورة Open Food Facts موجودة محلياً أو مشتركاً تُعطى الأولوية، وإلا تُجلب من imageUrl الموجودة في الكود
     const nextImg = resolveProductImage(
-        isOpenFoodFactsImageUrl(existingImg) ? existingImg : shared.image_url,
-        shared.imageUrl || shared.image_url || existingCustomImg || existingImg
+        isOpenFoodFactsImageUrl(existingImg) ? existingImg : (shared.image_url || existingImg),
+        shared.imageUrl || shared.image_url || existingCustomImg || existingImg,
+        shared.code
     );
 
     const merged = {
@@ -3707,8 +4044,9 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
     await dbPut('products', merged);
     if (currentSelectedProduct && currentSelectedProduct.code === merged.code) {
         currentSelectedProduct = merged;
-        const imgEl = document.getElementById('prod-img');
-        if (imgEl && merged.image_url) imgEl.src = merged.image_url;
+        const activeImg = buyCapturedPhotoDataUrl || merged.image_url;
+        setImgElementOrNoPhoto(document.getElementById('prod-img'), document.getElementById('prod-no-photo'), activeImg);
+        toggleBuyCapturePhotoBox(Boolean(activeImg));
     }
     return changed;
 }
@@ -3725,6 +4063,8 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
         for (const sItem of entries) {
             const shared = extractSharedPricedRecord(sItem);
             if (!shared) continue;
+            sharedCatalogCacheByCode.set(shared.code, shared);
+
             const existing = await dbGet('products', shared.code);
             const userCustomPrice = hasValidPrice(appData.prices[shared.code]);
 
@@ -3735,8 +4075,9 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
             const existingImg = String((existing && existing.image_url) || '').trim();
             const existingCustomImg = String((existing && existing.imageUrl) || '').trim();
             const nextImg = resolveProductImage(
-                isOpenFoodFactsImageUrl(existingImg) ? existingImg : shared.image_url,
-                shared.imageUrl || shared.image_url || existingCustomImg || existingImg
+                isOpenFoodFactsImageUrl(existingImg) ? existingImg : (shared.image_url || existingImg),
+                shared.imageUrl || shared.image_url || existingCustomImg || existingImg,
+                shared.code
             );
 
             const item = {
@@ -3789,7 +4130,7 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
     }
 }
 
-async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) {
+async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false, hasNewlyCapturedPhoto = false) {
     const validP = hasValidPrice(priceVal);
     if (!prod || !prod.code || validP === null) return false;
     if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return false;
@@ -3798,6 +4139,7 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
     const key = sanitizeFirebaseKey(prod.code);
     const itemRef = fbRTDB.ref('shared_catalog/products/' + key);
     const healthProfile = prod.health_profile || computeHealthProfile(prod);
+    const candidateImg = isValidImageSource(prod.image_url) ? prod.image_url : (isValidImageSource(prod.imageUrl) ? prod.imageUrl : '');
 
     try {
         let finalConsensus = {
@@ -3806,6 +4148,7 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
             totalVoters: 1,
             sharePct: 100
         };
+        let finalPublishedImg = candidateImg;
 
         await itemRef.transaction((current) => {
             const base = (current && typeof current === 'object') ? current : {
@@ -3816,8 +4159,8 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 description: prod.description || '',
                 mapped_category: prod.mapped_category || 'مواد غذائية',
                 price_currency: prod.price_currency || 'MAD',
-                image_url: prod.image_url || '',
-                imageUrl: prod.imageUrl || prod.image_url || '',
+                image_url: candidateImg,
+                imageUrl: candidateImg,
                 countries: prod.countries || 'المغرب',
                 ingredients_text: prod.ingredients_text || '',
                 additives_tags: prod.additives_tags || '',
@@ -3846,10 +4189,11 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 ? prod.nutriments
                 : (base.nutriments || {});
 
-            const resolvedImg = resolveProductImage(
-                isOpenFoodFactsImageUrl(prod.image_url) ? prod.image_url : base.image_url,
-                prod.imageUrl || prod.image_url || base.imageUrl || base.image_url
-            );
+            const existingBaseImg = isValidImageSource(base.image_url) ? base.image_url : (isValidImageSource(base.imageUrl) ? base.imageUrl : '');
+            const resolvedImg = isOpenFoodFactsImageUrl(candidateImg)
+                ? candidateImg
+                : (existingBaseImg || candidateImg || '');
+            finalPublishedImg = resolvedImg;
 
             const mergedRecord = {
                 ...base,
@@ -3861,7 +4205,9 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 mapped_category: prod.mapped_category || base.mapped_category || 'مواد غذائية',
                 price_currency: prod.price_currency || base.price_currency || 'MAD',
                 image_url: resolvedImg,
-                imageUrl: prod.imageUrl || base.imageUrl || resolvedImg,
+                imageUrl: resolvedImg,
+                hasSharedPhoto: Boolean(resolvedImg),
+                photoUploadedBy: hasNewlyCapturedPhoto ? uid : (base.photoUploadedBy || ''),
                 countries: prod.countries || base.countries || 'المغرب',
                 ingredients_text: prod.ingredients_text || base.ingredients_text || '',
                 additives_tags: prod.additives_tags || base.additives_tags || '',
@@ -3880,6 +4226,13 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
             return mergedRecord;
         });
 
+        sharedCatalogCacheByCode.set(prod.code, {
+            ...(sharedCatalogCacheByCode.get(prod.code) || {}),
+            code: prod.code,
+            image_url: finalPublishedImg,
+            imageUrl: finalPublishedImg
+        });
+
         if (db) {
             const localExisting = await dbGet('products', prod.code);
             if (localExisting) {
@@ -3888,6 +4241,10 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 localExisting.consensus_total_voters = finalConsensus.totalVoters;
                 localExisting.consensus_share_pct = finalConsensus.sharePct;
                 localExisting.health_profile = healthProfile;
+                if (finalPublishedImg) {
+                    localExisting.image_url = finalPublishedImg;
+                    localExisting.imageUrl = finalPublishedImg;
+                }
                 if (!hasValidPrice(appData.prices[prod.code])) {
                     localExisting.price_mad = finalConsensus.price;
                 }
@@ -3954,6 +4311,63 @@ function stopLiveSharedCatalogListener() {
     }
 }
 
+function startLiveImagePolicyListener() {
+    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
+    if (imagePolicyListenerRef) return;
+
+    imagePolicyListenerRef = fbRTDB.ref('shared_catalog/settings/image_policy');
+    let firstSnapshot = true;
+
+    imagePolicyListenerRef.on('value', async (snap) => {
+        if (!snap.exists()) return;
+        const remotePolicy = snap.val() || {};
+        const prevVersion = Number(currentImagePolicy.version || 1);
+        const nextVersion = Number(remotePolicy.version || prevVersion);
+
+        saveCachedImagePolicy(remotePolicy);
+        await reapplyPolicyToAllLocalProducts(true);
+
+        if (!firstSnapshot && nextVersion > prevVersion) {
+            showToast(`🔄 وصل تحديث إعدادات الصور من الأدمن (v${nextVersion})`);
+        }
+        firstSnapshot = false;
+    });
+}
+
+function stopLiveImagePolicyListener() {
+    if (imagePolicyListenerRef) {
+        try { imagePolicyListenerRef.off(); } catch (_) {}
+        imagePolicyListenerRef = null;
+    }
+}
+
+async function saveAdminImageSettings() {
+    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) {
+        return showToast('يلزم الاتصال بالإنترنت لحفظ إعدادات الأدمن');
+    }
+    const mode = document.getElementById('admin-img-mode')?.value || 'off_then_shared';
+    const autoSavePurchaseImage = Boolean(document.getElementById('admin-auto-save-purchase-img')?.checked);
+    const nextVersion = Number(currentImagePolicy.version || 1) + 1;
+
+    const payload = {
+        mode,
+        autoSavePurchaseImage,
+        version: nextVersion,
+        updatedBy: getCurrentFirebaseUid() || 'admin',
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+    };
+
+    try {
+        await fbRTDB.ref('shared_catalog/settings/image_policy').set(payload);
+        saveCachedImagePolicy({ ...payload, updatedAt: Date.now() });
+        await reapplyPolicyToAllLocalProducts(true);
+        showToast(`تم حفظ ونشر تحديث إعدادات الصور (v${nextVersion}) لجميع المستخدمين ✓`);
+    } catch (e) {
+        console.warn('Save image policy failed:', e);
+        showToast('تعذر حفظ إعدادات الصور؛ تحقق من صلاحيات الأدمن في Firebase');
+    }
+}
+
 async function saveUserDataToFirebase(userKey, payload) {
     const uid = getCurrentFirebaseUid();
     if (!userKey || !uid) return false;
@@ -3991,6 +4405,11 @@ async function pullUserDataFromFirebase(showMessage = true) {
 
     setFirebaseBadge('syncing', '☁️ جاري الجلب...');
     try {
+        const policySnap = await fbRTDB.ref('shared_catalog/settings/image_policy').get();
+        if (policySnap.exists()) {
+            saveCachedImagePolicy(policySnap.val());
+        }
+
         const snap = await fbRTDB.ref('users/' + uid + '/appData').get();
         if (snap.exists()) {
             appData = normalizeAppData(snap.val());
@@ -3998,6 +4417,7 @@ async function pullUserDataFromFirebase(showMessage = true) {
         }
 
         await pullSharedPricedProductsToLocal(false);
+        await reapplyPolicyToAllLocalProducts(false);
 
         refreshAllUI();
         setFirebaseBadge('synced', '☁️ تم الاسترجاع والمزامنة');
@@ -4054,6 +4474,7 @@ async function checkIsAdminAndRenderPanel() {
             return;
         }
         panel.classList.remove('hidden');
+        renderImagePolicyUI();
         await loadAdminUsersList();
     } catch (e) {
         console.warn('Admin check failed:', e);
@@ -4162,7 +4583,8 @@ async function adminWipeSharedCatalog() {
     if (!confirm('هل تريد مسح جميع المنتجات والأسعار المشتركة من Firebase؟')) return;
 
     try {
-        await fbRTDB.ref('shared_catalog').remove();
+        await fbRTDB.ref('shared_catalog/products').remove();
+        sharedCatalogCacheByCode.clear();
         showToast('تم مسح الكتالوج المشترك من Firebase');
     } catch (e) {
         showToast('تعذر مسح الكتالوج المشترك');
@@ -4189,6 +4611,7 @@ async function adminWipeEntireDatabase() {
 
     try {
         await fbRTDB.ref('/').remove();
+        sharedCatalogCacheByCode.clear();
         showToast('تم مسح قاعدة البيانات بالكامل في Firebase');
         await loadAdminUsersList();
     } catch (e) {
@@ -4198,6 +4621,7 @@ async function adminWipeEntireDatabase() {
 
 // ==================== INIT ====================
 window.addEventListener('DOMContentLoaded', async () => {
+    loadCachedImagePolicy();
     initFirebaseCompat();
     await initDB();
     updateNetworkStatus();
