@@ -306,6 +306,10 @@
             background: #fff; border-radius: 18px; padding: 18px; width: 100%; max-width: 440px;
             max-height: 90vh; overflow-y: auto; box-shadow: 0 15px 35px rgba(0,0,0,0.22);
         }
+        .inline-cat-add-box {
+            background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;
+            padding: 8px 10px; margin-top: 8px;
+        }
     </style>
 
     <!-- Firebase SDK -->
@@ -599,17 +603,18 @@
 
             <div class="grid-2">
                 <div class="form-group">
-                    <label>الفئة</label>
-                    <select id="buy-category">
-                        <option value="خضروات وفواكه">خضروات وفواكه</option>
-                        <option value="مشروبات">مشروبات</option>
-                        <option value="مواد غذائية">مواد غذائية</option>
-                        <option value="ألبان وأجبان">ألبان وأجبان</option>
-                        <option value="لحوم وأسماك">لحوم وأسماك</option>
-                        <option value="مخبوزات">مخبوزات</option>
-                        <option value="تنظيف ومنزل">تنظيف ومنزل</option>
-                        <option value="أخرى">أخرى</option>
-                    </select>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <label style="margin-bottom:0;">الفئة</label>
+                        <button type="button" id="btn-toggle-inline-cat" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="toggleInlineCategoryAdd()">+ فئة</button>
+                    </div>
+                    <select id="buy-category"></select>
+                    <div id="inline-cat-add-box" class="inline-cat-add-box hidden">
+                        <div style="display:flex; gap:6px;">
+                            <input type="text" id="inline-new-cat-name" placeholder="اسم فئة جديدة..." style="padding:6px 8px; font-size:0.82rem;">
+                            <button type="button" class="btn btn-primary btn-sm" style="padding:5px 10px; font-size:0.78rem;" onclick="addCategoryFromInline('buy-category', 'inline-new-cat-name', 'inline-cat-add-box')">حفظ</button>
+                        </div>
+                    </div>
+                    <div id="buy-cat-disabled-note" class="hidden" style="font-size:0.7rem; color:#991b1b; margin-top:4px;">إضافة الفئات الجديدة مغلقة من طرف الأدمن حالياً.</div>
                 </div>
                 <div class="form-group">
                     <label>تصنيف المصروف (تدبير / تبذير)</label>
@@ -723,16 +728,7 @@
             </div>
             <div class="form-group">
                 <label>الفئة</label>
-                <select id="edit-prod-category">
-                    <option value="خضروات وفواكه">خضروات وفواكه</option>
-                    <option value="مشروبات">مشروبات</option>
-                    <option value="مواد غذائية">مواد غذائية</option>
-                    <option value="ألبان وأجبان">ألبان وأجبان</option>
-                    <option value="لحوم وأسماك">لحوم وأسماك</option>
-                    <option value="مخبوزات">مخبوزات</option>
-                    <option value="تنظيف ومنزل">تنظيف ومنزل</option>
-                    <option value="أخرى">أخرى</option>
-                </select>
+                <select id="edit-prod-category"></select>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-primary btn-sm" style="flex:1;" onclick="saveLocalProductEdit()">💾 حفظ التعديل</button>
@@ -748,17 +744,7 @@
                 <span id="local-filtered-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:600;"></span>
             </div>
             <input type="text" id="local-db-filter" placeholder="ابحث في القاعدة المحلية بالاسم أو الباركود أو العلامة..." oninput="renderLocalProducts()" style="margin-bottom:8px;">
-            <select id="local-db-cat-filter" onchange="renderLocalProducts()" style="margin-bottom:10px;">
-                <option value="ALL">جميع الفئات</option>
-                <option value="خضروات وفواكه">خضروات وفواكه</option>
-                <option value="مشروبات">مشروبات</option>
-                <option value="مواد غذائية">مواد غذائية</option>
-                <option value="ألبان وأجبان">ألبان وأجبان</option>
-                <option value="لحوم وأسماك">لحوم وأسماك</option>
-                <option value="مخبوزات">مخبوزات</option>
-                <option value="تنظيف ومنزل">تنظيف ومنزل</option>
-                <option value="أخرى">أخرى</option>
-            </select>
+            <select id="local-db-cat-filter" onchange="renderLocalProducts()" style="margin-bottom:10px;"></select>
             <div id="local-products-list" style="max-height:420px; overflow-y:auto;"></div>
         </div>
     </div>
@@ -808,6 +794,18 @@
     <!-- TAB 5: SETTINGS -->
     <div id="tab-settings" class="container hidden">
         <div class="card">
+            <div class="card-title">إدارة الفئات الخاصة بك</div>
+            <p id="user-cat-policy-banner" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
+                أضف فئاتك الخاصة لتظهر في الشراء والمنتجات والمتجر والتقارير.
+            </p>
+            <div id="user-cat-add-row" style="display:flex; gap:8px; margin-bottom:12px;">
+                <input type="text" id="new-user-category" placeholder="أدخل اسم فئة جديدة...">
+                <button type="button" class="btn btn-primary btn-sm" onclick="addUserCategoryFromSettings()">+ إضافة فئة</button>
+            </div>
+            <div id="user-categories-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+
+        <div class="card">
             <div class="card-title">إعدادات التصنيف (تدبير / تبذير / كلمات مخصصة)</div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
                 أضف كلمات تصنيف إضافية لتظهر عند تسجيل كل منتج.
@@ -846,8 +844,21 @@
                 <button class="btn btn-outline btn-sm" onclick="loadAdminUsersList()">🔄 تحديث</button>
             </div>
             <p style="font-size:0.78rem; color:#7f1d1d; margin-bottom:10px;">
-                أول مستخدم يسجّل في النظام يحصل تلقائياً على صلاحيات الأدمن: التحكم في إظهار الصور تلقائياً، ترقية مستخدمين، إيقاف/حظر مستخدم، مسح بيانات مستخدم محدد، أو مسح عقد/قاعدة Firebase بالكامل.
+                أول مستخدم يسجّل في النظام يحصل تلقائياً على صلاحيات الأدمن: التحكم في إظهار الصور تلقائياً، تفعيل/إغلاق إضافة الفئات للمستخدمين، ترقية مستخدمين، إيقاف/حظر مستخدم، أو مسح البيانات.
             </p>
+
+            <!-- ADMIN CATEGORY FEATURE POLICY SETTINGS -->
+            <div class="detail-section" style="background:#fff; border-color:#fecaca; margin-bottom:12px;">
+                <div class="detail-section-title" style="color:#991b1b;">🗂️ التحكم في ميزة إضافة الفئات الخاصة بالمستخدمين</div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:700; margin-bottom:10px; cursor:pointer;">
+                    <input type="checkbox" id="admin-allow-custom-categories" style="width:auto;" checked>
+                    السماح للمستخدمين بإضافة فئات خاصة بهم
+                </label>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminCategorySettings()">💾 حفظ ونشر حالة الميزة</button>
+                    <span id="admin-cat-policy-version" style="font-size:0.74rem; color:#64748b;">الإصدار: v1</span>
+                </div>
+            </div>
 
             <!-- ADMIN IMAGE POLICY SETTINGS -->
             <div class="detail-section" style="background:#fff; border-color:#fecaca; margin-bottom:12px;">
@@ -917,17 +928,7 @@
             </div>
         </div>
 
-        <div id="catalog-cat-chips" class="cat-chips-scroll">
-            <button type="button" class="cat-chip active" data-cat="ALL" onclick="selectCatalogCategory('ALL', this)">الكل</button>
-            <button type="button" class="cat-chip" data-cat="مواد غذائية" onclick="selectCatalogCategory('مواد غذائية', this)">🥫 مواد غذائية</button>
-            <button type="button" class="cat-chip" data-cat="مشروبات" onclick="selectCatalogCategory('مشروبات', this)">🥤 مشروبات</button>
-            <button type="button" class="cat-chip" data-cat="ألبان وأجبان" onclick="selectCatalogCategory('ألبان وأجبان', this)">🧀 ألبان وأجبان</button>
-            <button type="button" class="cat-chip" data-cat="خضروات وفواكه" onclick="selectCatalogCategory('خضروات وفواكه', this)">🍎 خضروات وفواكه</button>
-            <button type="button" class="cat-chip" data-cat="لحوم وأسماك" onclick="selectCatalogCategory('لحوم وأسماك', this)">🥩 لحوم وأسماك</button>
-            <button type="button" class="cat-chip" data-cat="مخبوزات" onclick="selectCatalogCategory('مخبوزات', this)">🥐 مخبوزات</button>
-            <button type="button" class="cat-chip" data-cat="تنظيف ومنزل" onclick="selectCatalogCategory('تنظيف ومنزل', this)">🧼 تنظيف ومنزل</button>
-            <button type="button" class="cat-chip" data-cat="أخرى" onclick="selectCatalogCategory('أخرى', this)">📦 أخرى</button>
-        </div>
+        <div id="catalog-cat-chips" class="cat-chips-scroll"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.8rem; color:var(--text-muted);">
             <span id="catalog-count-label">0 منتج</span>
@@ -991,16 +992,7 @@
             </div>
             <div class="form-group">
                 <label>الفئة</label>
-                <select id="cat-edit-category">
-                    <option value="خضروات وفواكه">خضروات وفواكه</option>
-                    <option value="مشروبات">مشروبات</option>
-                    <option value="مواد غذائية">مواد غذائية</option>
-                    <option value="ألبان وأجبان">ألبان وأجبان</option>
-                    <option value="لحوم وأسماك">لحوم وأسماك</option>
-                    <option value="مخبوزات">مخبوزات</option>
-                    <option value="تنظيف ومنزل">تنظيف ومنزل</option>
-                    <option value="أخرى">أخرى</option>
-                </select>
+                <select id="cat-edit-category"></select>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                 <button class="btn btn-primary btn-sm" style="flex:1;" onclick="saveCatalogProductEdit()">💾 حفظ التعديل</button>
@@ -1122,6 +1114,287 @@ function dbDelete(storeName, key) {
     });
 }
 
+// ==================== CATEGORIES & ADMIN CATEGORY FEATURE POLICY ====================
+const DEFAULT_CATEGORIES = [
+    'خضروات وفواكه',
+    'مشروبات',
+    'مواد غذائية',
+    'ألبان وأجبان',
+    'لحوم وأسماك',
+    'مخبوزات',
+    'تنظيف ومنزل',
+    'أخرى'
+];
+
+const DEFAULT_CATEGORY_POLICY = {
+    allowCustomCategories: true,
+    version: 1,
+    updatedAt: 0
+};
+
+let currentCategoryPolicy = { ...DEFAULT_CATEGORY_POLICY };
+let categoryPolicyListenerRef = null;
+let currentUserIsAdmin = false;
+
+function loadCachedCategoryPolicy() {
+    try {
+        const raw = localStorage.getItem('baztami_category_policy');
+        if (raw) {
+            currentCategoryPolicy = { ...DEFAULT_CATEGORY_POLICY, ...JSON.parse(raw) };
+        }
+    } catch (_) {}
+    renderCategoryPolicyUI();
+}
+
+function saveCachedCategoryPolicy(policy) {
+    currentCategoryPolicy = { ...DEFAULT_CATEGORY_POLICY, ...(policy || {}) };
+    try {
+        localStorage.setItem('baztami_category_policy', JSON.stringify(currentCategoryPolicy));
+    } catch (_) {}
+    renderCategoryPolicyUI();
+}
+
+function canUserAddCategories() {
+    if (currentUserIsAdmin) return true;
+    return currentCategoryPolicy.allowCustomCategories !== false;
+}
+
+function renderCategoryPolicyUI() {
+    const chk = document.getElementById('admin-allow-custom-categories');
+    if (chk && document.activeElement !== chk) {
+        chk.checked = currentCategoryPolicy.allowCustomCategories !== false;
+    }
+    const verEl = document.getElementById('admin-cat-policy-version');
+    if (verEl) {
+        verEl.textContent = `الإصدار: v${currentCategoryPolicy.version || 1}`;
+    }
+
+    const allowed = canUserAddCategories();
+    const toggleBtn = document.getElementById('btn-toggle-inline-cat');
+    const disabledNote = document.getElementById('buy-cat-disabled-note');
+    const inlineBox = document.getElementById('inline-cat-add-box');
+    const settingsAddRow = document.getElementById('user-cat-add-row');
+    const banner = document.getElementById('user-cat-policy-banner');
+
+    if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', !allowed);
+    }
+    if (!allowed && inlineBox) {
+        inlineBox.classList.add('hidden');
+    }
+    if (disabledNote) {
+        disabledNote.classList.toggle('hidden', allowed);
+    }
+    if (settingsAddRow) {
+        settingsAddRow.classList.toggle('hidden', !allowed);
+    }
+    if (banner) {
+        banner.textContent = allowed
+            ? 'أضف فئاتك الخاصة لتظهر في الشراء والمنتجات والمتجر والتقارير.'
+            : '⛔ تم إغلاق إضافة الفئات الجديدة من طرف الأدمن حالياً؛ يمكنك اختيار الفئات المتاحة فقط.';
+    }
+}
+
+function getAllCategoriesList() {
+    const userCats = Array.isArray(appData.categories) ? appData.categories : [];
+    const merged = [];
+    for (const c of [...DEFAULT_CATEGORIES, ...userCats]) {
+        const clean = String(c || '').trim();
+        if (clean && !merged.includes(clean)) merged.push(clean);
+    }
+    return merged;
+}
+
+function populateCategorySelect(selectEl, selectedValue = '', includeAllOption = false) {
+    if (!selectEl) return;
+    const prevVal = selectedValue || selectEl.value || (includeAllOption ? 'ALL' : 'مواد غذائية');
+    const cats = getAllCategoriesList();
+    const options = [];
+    if (includeAllOption) {
+        options.push(`<option value="ALL">جميع الفئات</option>`);
+    }
+    for (const c of cats) {
+        options.push(`<option value="${c}">${c}</option>`);
+    }
+    selectEl.innerHTML = options.join('');
+    if (prevVal && Array.from(selectEl.options).some(o => o.value === prevVal)) {
+        selectEl.value = prevVal;
+    } else if (!includeAllOption && cats.includes('مواد غذائية')) {
+        selectEl.value = 'مواد غذائية';
+    }
+}
+
+function renderCatalogCategoryChips() {
+    const container = document.getElementById('catalog-cat-chips');
+    if (!container) return;
+    const cats = getAllCategoriesList();
+    const allItems = [{ key: 'ALL', label: 'الكل' }, ...cats.map(c => ({ key: c, label: c }))];
+    if (selectedCatalogCat !== 'ALL' && !cats.includes(selectedCatalogCat)) {
+        selectedCatalogCat = 'ALL';
+    }
+    container.innerHTML = allItems.map(item => {
+        const activeClass = selectedCatalogCat === item.key ? 'active' : '';
+        const safeKey = String(item.key).replace(/'/g, "\\'");
+        return `<button type="button" class="cat-chip ${activeClass}" data-cat="${item.key}" onclick="selectCatalogCategory('${safeKey}', this)">${item.label}</button>`;
+    }).join('');
+}
+
+function renderAllCategorySelectors() {
+    populateCategorySelect(document.getElementById('buy-category'), document.getElementById('buy-category')?.value || 'مواد غذائية', false);
+    populateCategorySelect(document.getElementById('edit-prod-category'), document.getElementById('edit-prod-category')?.value || 'مواد غذائية', false);
+    populateCategorySelect(document.getElementById('cat-edit-category'), document.getElementById('cat-edit-category')?.value || 'مواد غذائية', false);
+    populateCategorySelect(document.getElementById('local-db-cat-filter'), document.getElementById('local-db-cat-filter')?.value || 'ALL', true);
+    renderCatalogCategoryChips();
+    renderUserCategoriesSettings();
+}
+
+function renderUserCategoriesSettings() {
+    const container = document.getElementById('user-categories-list');
+    if (!container) return;
+    const userCats = Array.isArray(appData.categories) ? appData.categories : [];
+    const customOnly = userCats.filter(c => !DEFAULT_CATEGORIES.includes(c));
+
+    if (customOnly.length === 0) {
+        container.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted);">لم تقم بإضافة فئات مخصصة بعد.</span>';
+        return;
+    }
+
+    container.innerHTML = customOnly.map(cat => {
+        const safeCat = String(cat).replace(/'/g, "\\'");
+        return `
+            <span class="badge badge-other" style="padding:6px 12px; font-size:0.84rem; display:inline-flex; align-items:center; gap:6px;">
+                ${cat}
+                <button type="button" onclick="removeUserCategory('${safeCat}')" style="background:none; border:none; color:inherit; font-weight:bold; cursor:pointer;">×</button>
+            </span>
+        `;
+    }).join('');
+}
+
+function toggleInlineCategoryAdd() {
+    if (!canUserAddCategories()) {
+        return showToast('إضافة الفئات الجديدة مغلقة من طرف الأدمن حالياً');
+    }
+    const box = document.getElementById('inline-cat-add-box');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+        document.getElementById('inline-new-cat-name')?.focus();
+    }
+}
+
+function createCategoryForCurrentUser(rawName) {
+    if (!canUserAddCategories()) {
+        showToast('إضافة الفئات الجديدة مغلقة من طرف الأدمن حالياً');
+        return null;
+    }
+    const clean = String(rawName || '').trim();
+    if (!clean) {
+        showToast('أدخل اسم الفئة أولاً');
+        return null;
+    }
+    if (clean.length > 35) {
+        showToast('اسم الفئة طويل جداً');
+        return null;
+    }
+    if (!Array.isArray(appData.categories)) appData.categories = [];
+
+    const existingAll = getAllCategoriesList();
+    const alreadyExists = existingAll.some(c => c.toLowerCase() === clean.toLowerCase());
+    if (alreadyExists) {
+        const matched = existingAll.find(c => c.toLowerCase() === clean.toLowerCase());
+        showToast(`الفئة "${matched}" موجودة مسبقاً`);
+        return matched;
+    }
+
+    appData.categories.push(clean);
+    saveUserData();
+    renderAllCategorySelectors();
+    showToast(`تمت إضافة الفئة "${clean}" بنجاح ✓`);
+    return clean;
+}
+
+function addCategoryFromInline(selectId, inputId, boxId) {
+    const inp = document.getElementById(inputId);
+    const created = createCategoryForCurrentUser(inp?.value || '');
+    if (!created) return;
+    const sel = document.getElementById(selectId);
+    if (sel) sel.value = created;
+    if (inp) inp.value = '';
+    if (boxId) document.getElementById(boxId)?.classList.add('hidden');
+}
+
+function addUserCategoryFromSettings() {
+    const inp = document.getElementById('new-user-category');
+    const created = createCategoryForCurrentUser(inp?.value || '');
+    if (created && inp) inp.value = '';
+}
+
+function removeUserCategory(catName) {
+    if (!Array.isArray(appData.categories)) return;
+    appData.categories = appData.categories.filter(c => c !== catName);
+    saveUserData();
+    renderAllCategorySelectors();
+    showToast(`تم حذف الفئة "${catName}"`);
+}
+
+function startLiveCategoryPolicyListener() {
+    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
+    if (categoryPolicyListenerRef) return;
+
+    categoryPolicyListenerRef = fbRTDB.ref('shared_catalog/settings/category_policy');
+    let firstSnapshot = true;
+
+    categoryPolicyListenerRef.on('value', (snap) => {
+        if (!snap.exists()) return;
+        const remote = snap.val() || {};
+        const prevVer = Number(currentCategoryPolicy.version || 1);
+        const nextVer = Number(remote.version || prevVer);
+
+        saveCachedCategoryPolicy(remote);
+
+        if (!firstSnapshot && nextVer > prevVer) {
+            const msg = remote.allowCustomCategories === false
+                ? '🔒 قام الأدمن بإغلاق ميزة إضافة الفئات الجديدة'
+                : '🔓 قام الأدمن بتفعيل ميزة إضافة الفئات الجديدة';
+            showToast(msg);
+        }
+        firstSnapshot = false;
+    });
+}
+
+function stopLiveCategoryPolicyListener() {
+    if (categoryPolicyListenerRef) {
+        try { categoryPolicyListenerRef.off(); } catch (_) {}
+        categoryPolicyListenerRef = null;
+    }
+}
+
+async function saveAdminCategorySettings() {
+    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) {
+        return showToast('يلزم الاتصال بالإنترنت لحفظ إعدادات الأدمن');
+    }
+    const allowCustomCategories = Boolean(document.getElementById('admin-allow-custom-categories')?.checked);
+    const nextVersion = Number(currentCategoryPolicy.version || 1) + 1;
+
+    const payload = {
+        allowCustomCategories,
+        version: nextVersion,
+        updatedBy: getCurrentFirebaseUid() || 'admin',
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+    };
+
+    try {
+        await fbRTDB.ref('shared_catalog/settings/category_policy').set(payload);
+        saveCachedCategoryPolicy({ ...payload, updatedAt: Date.now() });
+        showToast(allowCustomCategories
+            ? `تم تفعيل ميزة إضافة الفئات للمستخدمين (v${nextVersion}) ✓`
+            : `تم إغلاق ميزة إضافة الفئات للمستخدمين (v${nextVersion}) ✓`);
+    } catch (e) {
+        console.warn('Save category policy failed:', e);
+        showToast('تعذر حفظ إعدادات الفئات؛ تحقق من صلاحيات الأدمن في Firebase');
+    }
+}
+
 // ==================== ADMIN IMAGE POLICY & RESOLUTION ====================
 const DEFAULT_IMAGE_POLICY = {
     mode: 'off_then_shared', // 'off_then_shared' | 'off_only' | 'shared_first'
@@ -1213,7 +1486,6 @@ function resolveProductImage(offImg, fallbackOrCustomImg, code = '') {
     if (mode === 'shared_first') {
         return sharedSrc || primaryOffOrLoaded || '';
     }
-    // الافتراضي: Open Food Facts / البيانات المحملة أولاً ثم القاعدة المشتركة ثم بدون صورة
     return primaryOffOrLoaded || sharedSrc || '';
 }
 
@@ -1376,6 +1648,7 @@ let appData = {
     wallets: [],
     transactions: [],
     tags: ['تدبير', 'تبذير'],
+    categories: [],
     prices: {}
 };
 
@@ -1893,6 +2166,7 @@ function normalizeAppData(data) {
     if (!Array.isArray(d.wallets)) d.wallets = [];
     if (!Array.isArray(d.transactions)) d.transactions = [];
     if (!Array.isArray(d.tags)) d.tags = ['تدبير', 'تبذير'];
+    if (!Array.isArray(d.categories)) d.categories = [];
     if (!d.prices || typeof d.prices !== 'object') d.prices = {};
     return d;
 }
@@ -1971,6 +2245,7 @@ async function enterApplication(username, uid) {
             await pullSharedPricedProductsToLocal(true);
             startLiveSharedCatalogListener();
             startLiveImagePolicyListener();
+            startLiveCategoryPolicyListener();
 
             const becameAdmin = await claimFirstAdminIfNone(uid, username);
             if (becameAdmin) {
@@ -2009,7 +2284,7 @@ async function handleRegister() {
         }
         const defaultData = {
             wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
-            transactions: [], tags: ['تدبير', 'تبذير'], prices: {}
+            transactions: [], tags: ['تدبير', 'تبذير'], categories: [], prices: {}
         };
         users[user] = { secQ, secA, uid };
         localStorage.setItem('baztami_users', JSON.stringify(users));
@@ -2089,6 +2364,8 @@ function logout() {
     stopScanner();
     stopLiveSharedCatalogListener();
     stopLiveImagePolicyListener();
+    stopLiveCategoryPolicyListener();
+    currentUserIsAdmin = false;
     const adminPanel = document.getElementById('admin-panel');
     if (adminPanel) adminPanel.classList.add('hidden');
     if (fbAuth) fbAuth.signOut().catch(e => console.warn('Sign out:', e));
@@ -2129,6 +2406,7 @@ function updateNetworkStatus() {
             pullSharedPricedProductsToLocal(true);
             startLiveSharedCatalogListener();
             startLiveImagePolicyListener();
+            startLiveCategoryPolicyListener();
             claimFirstAdminIfNone(getCurrentFirebaseUid(), currentUser).then(() => checkIsAdminAndRenderPanel());
         }
     } else {
@@ -2167,10 +2445,11 @@ function switchTab(tabName, el) {
     document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
     if (el) el.classList.add('active');
 
+    renderAllCategorySelectors();
     if (tabName === 'reports') renderReports();
     if (tabName === 'database') { updateDatabaseStats(); renderLocalProducts(); }
     if (tabName === 'catalog') { renderCatalogGrid(); }
-    if (tabName === 'settings') { renderTagsSettings(); renderImagePolicyUI(); checkIsAdminAndRenderPanel(); }
+    if (tabName === 'settings') { renderTagsSettings(); renderImagePolicyUI(); renderCategoryPolicyUI(); checkIsAdminAndRenderPanel(); }
     if (tabName === 'buy') {
         document.getElementById('buy-date').valueAsDate = new Date();
     }
@@ -2896,7 +3175,10 @@ async function displaySelectedProduct(prod, sourceMsg) {
     document.getElementById('buy-name').value = prod.product_name;
     const effPrice = getEffectiveProductPrice(prod);
     if (effPrice) document.getElementById('buy-price').value = effPrice;
-    if (prod.mapped_category) document.getElementById('buy-category').value = prod.mapped_category;
+    if (prod.mapped_category) {
+        populateCategorySelect(document.getElementById('buy-category'), prod.mapped_category, false);
+        document.getElementById('buy-category').value = prod.mapped_category;
+    }
 
     updateConsensusUI(prod, 'buy-consensus-box', 'adoptBuyConsensusPrice');
 
@@ -3294,6 +3576,7 @@ async function editLocalProduct(code) {
     activeLocalEditProd = prod;
     const card = document.getElementById('local-edit-card');
     if (!card) return;
+    populateCategorySelect(document.getElementById('edit-prod-category'), prod.mapped_category || 'مواد غذائية', false);
     document.getElementById('edit-prod-code').value = prod.code;
     document.getElementById('edit-prod-name').value = prod.product_name || '';
     const customP = hasValidPrice(appData.prices[prod.code]);
@@ -3612,9 +3895,7 @@ async function clearAllData() {
     await dbClear('syncQueue');
     appData = {
         wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
-        transactions: [],
-        tags: ['تدبير', 'تبذير'],
-        prices: {}
+        transactions: [], tags: ['تدبير', 'تبذير'], categories: [], prices: {}
     };
     saveUserData();
     refreshAllUI();
@@ -3624,8 +3905,10 @@ async function clearAllData() {
 function refreshAllUI() {
     renderWallets();
     renderTagsDropdown();
+    renderAllCategorySelectors();
     renderRecentTransactions();
     renderImagePolicyUI();
+    renderCategoryPolicyUI();
     updateDatabaseStats();
     updateNetworkStatus();
     document.getElementById('buy-date').valueAsDate = new Date();
@@ -3671,6 +3954,7 @@ function selectCatalogCategory(cat, btnEl) {
 
 async function renderCatalogGrid() {
     if (!db) return;
+    renderCatalogCategoryChips();
     const searchQ = (document.getElementById('catalog-search-input')?.value || '').trim().toLowerCase();
     const priceFilter = document.getElementById('catalog-price-filter')?.value || 'ALL';
     const prods = await dbGetAll('products');
@@ -3783,6 +4067,7 @@ async function openCatalogEditModal(code) {
     activeCatalogModalProd = prod;
     const displayImg = resolveProductImage(prod.image_url, prod.imageUrl, prod.code);
 
+    populateCategorySelect(document.getElementById('cat-edit-category'), prod.mapped_category || 'مواد غذائية', false);
     document.getElementById('cat-edit-code').value = prod.code;
     setImgElementOrNoPhoto(
         document.getElementById('cat-edit-img'),
@@ -3883,7 +4168,7 @@ async function deleteCatalogProduct() {
     showToast('تم حذف المنتج');
 }
 
-// ==================== FIREBASE PERSISTENCE, SHARED CATALOG, LIVE IMAGE POLICY & ADMIN PANEL ====================
+// ==================== FIREBASE PERSISTENCE, SHARED CATALOG, LIVE POLICIES & ADMIN PANEL ====================
 const FIREBASE_CFG_COMPAT = {
   apiKey: "AIzaSyCDSKmz5ChffJK58ij9sqV5UIkQ0DMSlaA",
   authDomain: "baztam-2fc49.firebaseapp.com",
@@ -4405,9 +4690,15 @@ async function pullUserDataFromFirebase(showMessage = true) {
 
     setFirebaseBadge('syncing', '☁️ جاري الجلب...');
     try {
-        const policySnap = await fbRTDB.ref('shared_catalog/settings/image_policy').get();
+        const [policySnap, catPolicySnap] = await Promise.all([
+            fbRTDB.ref('shared_catalog/settings/image_policy').get(),
+            fbRTDB.ref('shared_catalog/settings/category_policy').get()
+        ]);
         if (policySnap.exists()) {
             saveCachedImagePolicy(policySnap.val());
+        }
+        if (catPolicySnap.exists()) {
+            saveCachedCategoryPolicy(catPolicySnap.val());
         }
 
         const snap = await fbRTDB.ref('users/' + uid + '/appData').get();
@@ -4453,6 +4744,8 @@ async function checkIsAdminAndRenderPanel() {
 
     const uid = getCurrentFirebaseUid();
     if (!uid || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) {
+        currentUserIsAdmin = false;
+        renderCategoryPolicyUI();
         panel.classList.add('hidden');
         return;
     }
@@ -4469,6 +4762,9 @@ async function checkIsAdminAndRenderPanel() {
             }
         }
 
+        currentUserIsAdmin = isAdmin;
+        renderCategoryPolicyUI();
+
         if (!isAdmin) {
             panel.classList.add('hidden');
             return;
@@ -4478,6 +4774,8 @@ async function checkIsAdminAndRenderPanel() {
         await loadAdminUsersList();
     } catch (e) {
         console.warn('Admin check failed:', e);
+        currentUserIsAdmin = false;
+        renderCategoryPolicyUI();
         panel.classList.add('hidden');
     }
 }
@@ -4521,71 +4819,65 @@ async function loadAdminUsersList() {
             const uname = uData?.profile?.username || uid;
             const walletsCount = Array.isArray(uData?.appData?.wallets) ? uData.appData.wallets.length : 0;
             const txCount = Array.isArray(uData?.appData?.transactions) ? uData.appData.transactions.length : 0;
-            const isUserAdmin = Boolean(adminsObj[uid]);
-            const safeUid = String(uid).replace(/'/g, '');
-            const safeName = String(uname).replace(/'/g, '');
+            const isTargetAdmin = Boolean(adminsObj[uid]);
+            const isSelf = uid === getCurrentFirebaseUid();
 
             return `
-                <div class="tx-item" style="gap:8px;">
-                    <div>
-                        <div style="font-weight:700; font-size:0.88rem;">
-                            ${safeName}
-                            ${isUserAdmin ? '<span class="badge badge-tadbir" style="margin-right:4px;">أدمن</span>' : ''}
-                        </div>
-                        <div style="font-size:0.72rem; color:var(--text-muted);">UID: ${safeUid} • محافظ: ${walletsCount} • عمليات: ${txCount}</div>
-                    </div>
-                    <div style="display:flex; gap:5px; flex-shrink:0;">
-                        ${!isUserAdmin ? `<button class="btn btn-secondary btn-sm" onclick="adminPromoteByUid('${safeUid}', '${safeName}')">أدمن</button>` : ''}
-                        <button class="btn btn-danger btn-sm" onclick="adminDeleteSingleUser('${safeUid}', '${safeName}')">
-                            🗑 مسح
-                        </button>
-                    </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; border-bottom:1px solid #f1f5f9; font-size:0.8rem;">
+                <div style="overflow:hidden;">
+                    <div style="font-weight:700;">${uname} ${isTargetAdmin ? '<span class="badge badge-tadbir">أدمن</span>' : ''}</div>
+                    <div style="font-size:0.7rem; color:#64748b; word-break:break-all;">UID: ${uid}</div>
+                    <div style="font-size:0.72rem; color:#475569;">المحافظ: ${walletsCount} • العمليات: ${txCount}</div>
                 </div>
-            `;
+                <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
+                    ${!isTargetAdmin ? `<button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="adminPromoteSpecificUser('${uid}')">ترقية أدمن</button>` : ''}
+                    ${!isSelf ? `<button class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="adminDeleteUserRecord('${uid}', '${String(uname).replace(/'/g, "")}')">حذف بياناته</button>` : ''}
+                </div>
+            </div>`;
         }).join('');
     } catch (e) {
-        box.innerHTML = '<div style="font-size:0.82rem; color:#dc2626;">تعذر تحميل قائمة المستخدمين.</div>';
+        console.warn('Load admin users failed:', e);
+        box.innerHTML = '<div style="font-size:0.8rem; color:#dc2626; padding:6px;">تعذر قراءة قائمة المستخدمين؛ تحقق من قواعد Firebase.</div>';
     }
 }
 
-async function adminPromoteByUid(targetUid, targetName) {
+async function adminPromoteSpecificUser(targetUid) {
     if (!targetUid || !fbRTDB) return;
     try {
         await fbRTDB.ref('admins/' + targetUid).set(true);
         await fbRTDB.ref('users/' + targetUid + '/profile/role').set('admin').catch(() => {});
-        showToast(`تمت ترقية ${targetName} إلى أدمن ✓`);
+        showToast('تمت ترقية المستخدم إلى أدمن ✓');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر ترقية المستخدم');
+        showToast('فشلت الترقية');
     }
 }
 
-async function adminDeleteSingleUser(targetUid, targetName) {
+async function adminDeleteUserRecord(targetUid, uname) {
     if (!targetUid || !fbRTDB) return;
-    if (!confirm(`هل تريد مسح بيانات المستخدم "${targetName}" من Firebase ومنع دخوله للتطبيق؟`)) return;
-
+    if (!confirm(`هل أنت متأكد من حذف بيانات المستخدم "${uname}" (${targetUid}) وإيقاف حسابه؟`)) return;
     try {
-        await fbRTDB.ref('users/' + targetUid).remove();
-        await fbRTDB.ref('admins/' + targetUid).remove().catch(() => {});
         await fbRTDB.ref('deleted_users/' + targetUid).set({
-            username: targetName,
+            username: uname || targetUid,
+            deletedBy: getCurrentFirebaseUid() || 'admin',
             deletedAt: firebase.database.ServerValue.TIMESTAMP
         });
-        showToast(`تم مسح بيانات المستخدم ${targetName}`);
+        await fbRTDB.ref('users/' + targetUid).remove();
+        await fbRTDB.ref('admins/' + targetUid).remove().catch(() => {});
+        showToast('تم حذف بيانات المستخدم وإيقاف دخوله ✓');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر مسح المستخدم؛ تحقق من صلاحيات الأدمن في Rules');
+        showToast('تعذر حذف بيانات المستخدم');
     }
 }
 
 async function adminWipeSharedCatalog() {
     if (!fbRTDB) return;
-    if (!confirm('هل تريد مسح جميع المنتجات والأسعار المشتركة من Firebase؟')) return;
-
+    if (!confirm('هل أنت متأكد من مسح الكتالوج المشترك بالكامل (shared_catalog/products)؟')) return;
     try {
         await fbRTDB.ref('shared_catalog/products').remove();
         sharedCatalogCacheByCode.clear();
-        showToast('تم مسح الكتالوج المشترك من Firebase');
+        showToast('تم مسح الكتالوج المشترك من Firebase ✓');
     } catch (e) {
         showToast('تعذر مسح الكتالوج المشترك');
     }
@@ -4593,11 +4885,10 @@ async function adminWipeSharedCatalog() {
 
 async function adminWipeAllUsersData() {
     if (!fbRTDB) return;
-    if (!confirm('تحذير: سيتم مسح بيانات جميع المستخدمين من Firebase. هل أنت متأكد؟')) return;
-
+    if (!confirm('تحذير: سيتم مسح بيانات جميع المستخدمين (users) في Firebase! هل أنت متأكد؟')) return;
     try {
         await fbRTDB.ref('users').remove();
-        showToast('تم مسح بيانات جميع المستخدمين');
+        showToast('تم مسح بيانات جميع المستخدمين من Firebase ✓');
         await loadAdminUsersList();
     } catch (e) {
         showToast('تعذر مسح بيانات المستخدمين');
@@ -4606,40 +4897,66 @@ async function adminWipeAllUsersData() {
 
 async function adminWipeEntireDatabase() {
     if (!fbRTDB) return;
-    const phrase = prompt('اكتب كلمة DELETE لتأكيد مسح قاعدة البيانات بالكامل من الجذر:');
-    if (phrase !== 'DELETE') return showToast('تم إلغاء العملية');
+    const phrase = prompt('تحذير خطير جداً: سيتم مسح قاعدة البيانات بالكامل في Firebase! اكتب كلمة (مسح) للتأكيد:');
+    if (phrase !== 'مسح') return showToast('تم إلغاء عملية المسح الكامل');
+
+    const myUid = getCurrentFirebaseUid();
+    const myUser = currentUser;
 
     try {
         await fbRTDB.ref('/').remove();
         sharedCatalogCacheByCode.clear();
-        showToast('تم مسح قاعدة البيانات بالكامل في Firebase');
+        if (myUid) {
+            await fbRTDB.ref('first_admin_uid').set(myUid);
+            await fbRTDB.ref('admins/' + myUid).set(true);
+            await fbRTDB.ref('shared_catalog/settings/image_policy').set({
+                mode: currentImagePolicy.mode || 'off_then_shared',
+                autoSavePurchaseImage: currentImagePolicy.autoSavePurchaseImage !== false,
+                version: 1,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+            await fbRTDB.ref('shared_catalog/settings/category_policy').set({
+                allowCustomCategories: currentCategoryPolicy.allowCustomCategories !== false,
+                version: 1,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+            if (myUser) {
+                await saveUserDataToFirebase(myUser, appData);
+            }
+        }
+        showToast('تم مسح قاعدة البيانات بالكامل وإعادة تهيئة حساب الأدمن ✓');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر مسح قاعدة البيانات بالكامل');
+        console.error('Wipe entire DB failed:', e);
+        showToast('تعذر مسح قاعدة البيانات بالكامل؛ راجع قواعد Firebase');
     }
 }
 
-// ==================== INIT ====================
+// ==================== INITIALIZATION ====================
 window.addEventListener('DOMContentLoaded', async () => {
-    loadCachedImagePolicy();
-    initFirebaseCompat();
     await initDB();
-    updateNetworkStatus();
+    loadCachedImagePolicy();
+    loadCachedCategoryPolicy();
+    renderAllCategorySelectors();
+    initFirebaseCompat();
 
     if (fbAuth) {
-        fbAuth.onAuthStateChanged(async (firebaseUser) => {
-            if (!firebaseUser) return;
-            if (await isUserBlockedByAdmin(firebaseUser.uid)) {
-                logout();
-                showToast('تم إيقاف/مسح هذا الحساب من طرف الأدمن');
-                return;
+        fbAuth.onAuthStateChanged(async (user) => {
+            if (user) {
+                const users = getUsers();
+                const matchedName = Object.keys(users).find(k => users[k] && users[k].uid === user.uid);
+                const savedSession = localStorage.getItem('baztami_session');
+                const username = matchedName || savedSession || (user.email ? user.email.split('@')[0] : 'مستخدم');
+                await enterApplication(username, user.uid);
+            } else {
+                const savedSession = localStorage.getItem('baztami_session');
+                if (!savedSession) {
+                    currentUser = null;
+                    window.baztamiAuthUid = null;
+                    document.getElementById('main-app').classList.add('hidden');
+                    document.getElementById('auth-screen').classList.remove('hidden');
+                }
             }
-            const sessionUser = localStorage.getItem('baztami_session');
-            const users = getUsers();
-            const matched = Object.keys(users).find(name => users[name] && users[name].uid === firebaseUser.uid);
-            const username = matched || sessionUser;
-            if (!username) return;
-            await enterApplication(username, firebaseUser.uid);
         });
     }
 });
