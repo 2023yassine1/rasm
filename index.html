@@ -615,7 +615,7 @@
                 <button class="btn btn-warning btn-sm" onclick="switchTab('catalog', document.getElementById('nav-catalog'))">🛍️ تصفح كمتجر</button>
             </div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-                منتجات Open Food Facts تُجلب وتُخزّن <strong>محلياً فقط</strong> مع قيمها الغذائية ومكوناتها ومؤشراتها الصحية؛ أما القاعدة المشتركة فترفع وتشارك فقط المنتجات التي تم <strong>تعديل ثمنها أو شراؤها</strong> بكامل قيمها الغذائية ومؤشراتها.
+                منتجات Open Food Facts تُجلب وتُخزّن <strong>محلياً فقط</strong> مع قيمها الغذائية ومكوناتها ومؤشراتها الصحية؛ أما القاعدة المشتركة فتخزّن وتشارك <strong>فقط</strong> المنتجات التي تم <strong>شراؤها أو تعديلها</strong>.
             </p>
             <div class="grid-2" style="margin-bottom:12px;">
                 <div class="stat-box">
@@ -792,10 +792,10 @@
         <div class="card">
             <div class="card-title">النسخ الاحتياطي والمزامنة السحابية (Firebase)</div>
             <p id="fb-status-detail" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
-                المشروع: baztam-2fc49 • يتم حفظ المنتجات في القاعدة المشتركة فقط عند تعديل ثمنها أو شرائها مع كامل قيمها الغذائية ومؤشراتها.
+                المشروع: baztam-2fc49 • يُخزَّن في القاعدة المشتركة فقط ما تم شراؤه أو تعديله مع كامل قيمه الغذائية ومؤشراته.
             </p>
             <div style="display:flex; flex-direction:column; gap:10px;">
-                <button class="btn btn-primary" onclick="syncAllToFirebaseNow()">☁️ رفع ومزامنة بياناتي والمنتجات المشتراة/المسعّرة الآن</button>
+                <button class="btn btn-primary" onclick="syncAllToFirebaseNow()">☁️ رفع ومزامنة بياناتي والمنتجات المشتراة/المعدّلة الآن</button>
                 <button class="btn btn-outline" onclick="pullAllFromFirebaseNow()">⬇️ استرجاع ومزامنة البيانات من Firebase</button>
                 <button class="btn btn-secondary" onclick="exportBackup()">📤 تصدير نسخة احتياطية (JSON)</button>
                 <button class="btn btn-danger" onclick="clearAllData()">🗑 مسح جميع البيانات وإعادة الضبط</button>
@@ -1342,7 +1342,7 @@ function renderHealthAndNutritionPanel(prod) {
         ${ingredientsHtml}
         ${notesHtml}
         <div style="margin-top:6px; font-size:0.68rem; color:#64748b;">
-            مؤشر غذائي تقديري مبني على بيانات Open Food Facts (محفوظ محلياً؛ ويُشارك في القاعدة المشتركة فقط عند تعديل الثمن أو الشراء).
+            مؤشر غذائي تقديري مبني على بيانات Open Food Facts (محفوظ محلياً؛ ويُخزَّن في القاعدة المشتركة فقط عند الشراء أو التعديل).
         </div>
     `;
     box.classList.remove('hidden');
@@ -2932,7 +2932,7 @@ async function confirmLocalConsensusPrice() {
     document.getElementById('edit-prod-price').value = cons;
     updateConsensusUI(activeLocalEditProd, 'edit-consensus-box', 'adoptLocalConsensusPrice');
     await renderLocalProducts();
-    showToast('تم تأكيد الثمن ومشاركته مع القيم الغذائية في القاعدة المشتركة ✓');
+    showToast('تم تأكيد الثمن ومشاركته في القاعدة المشتركة ✓');
 }
 
 async function editLocalProduct(code) {
@@ -3007,9 +3007,11 @@ async function saveLocalProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    if (validP !== null) {
-        await submitPriceVoteAndPublishProduct(prod, validP);
-        showToast('تم حفظ الثمن ورفع المنتج مع قيمه الغذائية ومؤشراته إلى القاعدة المشتركة ✓');
+    // يُخزَّن في القاعدة المشتركة عند التعديل (إذا كان له سعر صالح أو تم تعديله)
+    const priceToPublish = validP !== null ? validP : (hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad));
+    if (priceToPublish !== null) {
+        await submitPriceVoteAndPublishProduct(prod, priceToPublish);
+        showToast('تم حفظ التعديل وتخزينه في القاعدة المشتركة ✓');
     } else {
         showToast('تم حفظ التعديل محلياً ✓');
     }
@@ -3075,6 +3077,7 @@ async function confirmPurchase() {
     prodRecord.health_profile = computeHealthProfile(prodRecord);
 
     await dbPut('products', prodRecord);
+    // تخزين المنتج في القاعدة المشتركة لأنه تم شراؤه
     await submitPriceVoteAndPublishProduct(prodRecord, unitPriceRounded);
 
     if (!navigator.onLine && barcode && /^\d+$/.test(barcode)) {
@@ -3110,7 +3113,7 @@ async function confirmPurchase() {
     document.getElementById('off-full-details').classList.add('hidden');
     currentSelectedProduct = null;
 
-    showToast(`تم تسجيل الشراء ومشاركة المنتج مع قيمه الغذائية في القاعدة المشتركة ✓`);
+    showToast(`تم تسجيل الشراء وتخزين المنتج في القاعدة المشتركة ✓`);
 }
 
 // ==================== CUSTOM TAGS ====================
@@ -3404,7 +3407,7 @@ async function confirmCatalogConsensusPrice() {
     updateConsensusUI(activeCatalogModalProd, 'cat-consensus-box', 'adoptCatalogConsensusPrice');
     await renderCatalogGrid();
     await renderLocalProducts();
-    showToast('تم تأكيد الثمن ومشاركته مع القيم الغذائية في القاعدة المشتركة ✓');
+    showToast('تم تأكيد الثمن ومشاركته مع القاعدة المشتركة ✓');
 }
 
 async function openCatalogEditModal(code) {
@@ -3482,9 +3485,11 @@ async function saveCatalogProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    if (validP !== null) {
-        await submitPriceVoteAndPublishProduct(prod, validP);
-        showToast('تم حفظ الثمن ومشاركته مع القيم الغذائية ومؤشراته في القاعدة المشتركة ✓');
+    // يُخزَّن في القاعدة المشتركة عند التعديل (إذا كان له سعر صالح أو تم تعديله)
+    const priceToPublish = validP !== null ? validP : (hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad));
+    if (priceToPublish !== null) {
+        await submitPriceVoteAndPublishProduct(prod, priceToPublish);
+        showToast('تم حفظ التعديل وتخزينه في القاعدة المشتركة ✓');
     } else {
         showToast('تم حفظ التعديل محلياً ✓');
     }
@@ -3580,7 +3585,7 @@ function extractSharedPricedRecord(rawItem) {
         quantity: rawItem.quantity || '',
         mapped_category: rawItem.mapped_category || 'مواد غذائية',
         price_currency: rawItem.price_currency || 'MAD',
-        image_url: rawItem.image_url || '',
+        image_url: String(rawItem.image_url || '').trim(),
         countries: rawItem.countries || 'المغرب',
         ingredients_text: rawItem.ingredients_text || '',
         additives_tags: rawItem.additives_tags || '',
@@ -3608,6 +3613,10 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
         ? shared.nutriments
         : ((existing && existing.nutriments) || {});
 
+    const incomingImg = String(shared.image_url || '').trim();
+    const existingImg = String((existing && existing.image_url) || '').trim();
+    const nextImg = incomingImg || existingImg || '';
+
     const merged = {
         ...(existing || {}),
         code: shared.code,
@@ -3616,7 +3625,7 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
         quantity: shared.quantity || (existing && existing.quantity) || '',
         mapped_category: shared.mapped_category || (existing && existing.mapped_category) || 'مواد غذائية',
         price_currency: shared.price_currency || 'MAD',
-        image_url: shared.image_url || (existing && existing.image_url) || '',
+        image_url: nextImg,
         countries: shared.countries || 'المغرب',
         ingredients_text: shared.ingredients_text || (existing && existing.ingredients_text) || '',
         additives_tags: shared.additives_tags || (existing && existing.additives_tags) || '',
@@ -3631,8 +3640,20 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
     };
     merged.health_profile = computeHealthProfile(merged);
 
+    const changed =
+        !existing ||
+        nextImg !== existingImg ||
+        hasValidPrice(existing.price_mad) !== hasValidPrice(merged.price_mad) ||
+        existing.product_name !== merged.product_name ||
+        existing.mapped_category !== merged.mapped_category;
+
     await dbPut('products', merged);
-    return true;
+    if (currentSelectedProduct && currentSelectedProduct.code === merged.code) {
+        currentSelectedProduct = merged;
+        const imgEl = document.getElementById('prod-img');
+        if (imgEl && merged.image_url) imgEl.src = merged.image_url;
+    }
+    return changed;
 }
 
 async function pullSharedPricedProductsToLocal(refreshViews = true) {
@@ -3654,6 +3675,10 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
                 ? shared.nutriments
                 : ((existing && existing.nutriments) || {});
 
+            const incomingImg = String(shared.image_url || '').trim();
+            const existingImg = String((existing && existing.image_url) || '').trim();
+            const nextImg = incomingImg || existingImg || '';
+
             const item = {
                 ...(existing || {}),
                 code: shared.code,
@@ -3662,7 +3687,7 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
                 quantity: shared.quantity || (existing && existing.quantity) || '',
                 mapped_category: shared.mapped_category || (existing && existing.mapped_category) || 'مواد غذائية',
                 price_currency: shared.price_currency || 'MAD',
-                image_url: shared.image_url || (existing && existing.image_url) || '',
+                image_url: nextImg,
                 countries: shared.countries || 'المغرب',
                 ingredients_text: shared.ingredients_text || (existing && existing.ingredients_text) || '',
                 additives_tags: shared.additives_tags || (existing && existing.additives_tags) || '',
@@ -3803,6 +3828,7 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
     }
 }
 
+// يرفع فقط المنتجات التي تم شراؤها أو تعديلها (لا يرفع أي منتج لم يُشترَ أو يُعدَّل)
 async function syncPricedOrPurchasedProductsToSharedCatalog() {
     if (!db || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
     try {
@@ -3901,7 +3927,7 @@ async function pullUserDataFromFirebase(showMessage = true) {
 
         refreshAllUI();
         setFirebaseBadge('synced', '☁️ تم الاسترجاع والمزامنة');
-        if (showMessage) showToast('تمت مزامنة بياناتك والمنتجات المشتراة/المسعّرة تلقائياً ✓');
+        if (showMessage) showToast('تمت مزامنة بياناتك والمنتجات المشتراة/المعدّلة تلقائياً ✓');
         return true;
     } catch (e) {
         console.error('Firebase restore failed:', e);
@@ -3915,7 +3941,7 @@ async function syncAllToFirebaseNow() {
     if (!currentUser) return showToast('سجل الدخول أولاً');
     const ok = await saveUserDataToFirebase(currentUser, appData);
     await syncPricedOrPurchasedProductsToSharedCatalog();
-    if (ok) showToast('تم رفع بياناتك والمنتجات المشتراة/المسعّرة مع قيمها الغذائية ✓');
+    if (ok) showToast('تم رفع بياناتك والمنتجات المشتراة/المعدّلة فقط إلى القاعدة المشتركة ✓');
     else showToast('تعذر الحفظ السحابي؛ تحقق من قواعد Firebase والاتصال');
 }
 
