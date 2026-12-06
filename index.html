@@ -615,7 +615,7 @@
                 <button class="btn btn-warning btn-sm" onclick="switchTab('catalog', document.getElementById('nav-catalog'))">🛍️ تصفح كمتجر</button>
             </div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-                منتجات Open Food Facts تُجلب وتُخزّن <strong>محلياً فقط</strong> مع قيمها الغذائية ومكوناتها ومؤشراتها الصحية؛ أما القاعدة المشتركة فتخزّن وتشارك <strong>فقط</strong> المنتجات التي تم <strong>شراؤها أو تعديلها</strong>.
+                منتجات Open Food Facts تُجلب وتُخزّن <strong>محلياً فقط</strong> مع قيمها الغذائية ومكوناتها ومؤشراتها الصحية؛ أما القاعدة المشتركة فتخزّن وتشارك <strong>فقط</strong> المنتجات التي تم <strong>شراؤها أو تعديلها</strong> أو إضافتها من تطبيق الإدارة المشترك.
             </p>
             <div class="grid-2" style="margin-bottom:12px;">
                 <div class="stat-box">
@@ -883,7 +883,7 @@
         <div id="catalog-grid" class="market-grid"></div>
     </div>
 
-    <!-- MODAL FOR FULL PRODUCT DETAILS (INGREDIENTS, CALORIES, SUGAR, PROTEIN, VITAMINS & MORE) -->
+    <!-- MODAL FOR FULL PRODUCT DETAILS -->
     <div id="product-details-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeProductDetailsModal()">
         <div class="modal-dialog">
             <div class="card-title">
@@ -1063,6 +1063,21 @@ function dbDelete(storeName, key) {
     });
 }
 
+// ==================== IMAGE PRIORITY RESOLVER ====================
+// الأولوية لصورة Open Food Facts إذا كانت متوفرة، وإلا يعتمد رابط الصورة المخزّن في الكود/القاعدة المشتركة
+function isOpenFoodFactsImageUrl(url) {
+    const u = String(url || '').trim().toLowerCase();
+    return Boolean(u) && (u.includes('openfoodfacts.org') || u.includes('openbeautyfacts.org') || u.includes('openproductsfacts.org'));
+}
+
+function resolveProductImage(offImg, fallbackOrCustomImg) {
+    const a = String(offImg || '').trim();
+    const b = String(fallbackOrCustomImg || '').trim();
+    if (isOpenFoodFactsImageUrl(a)) return a;
+    if (isOpenFoodFactsImageUrl(b)) return b;
+    return a || b || '';
+}
+
 // ==================== STATE & STORAGE ====================
 let currentUser = null;
 let appData = {
@@ -1183,11 +1198,13 @@ function computeHealthProfile(prod) {
     const energyKcal = getNum('energy-kcal_100g', 'energy-kcal');
     const vitaminsList = extractVitaminsAndMinerals(n);
 
-    let score = 70;
+    const manualScore = parseInt(prod?.healthScore, 10);
+    let score = Number.isFinite(manualScore) && manualScore > 0 ? manualScore : 70;
     const notes = [];
+    if (prod?.healthNotes) notes.push(String(prod.healthNotes));
 
     const gradeMap = { a: 90, b: 78, c: 60, d: 42, e: 25 };
-    if (gradeMap[gradeRaw] !== undefined) {
+    if (gradeMap[gradeRaw] !== undefined && !Number.isFinite(manualScore)) {
         score = gradeMap[gradeRaw];
         notes.push(`مؤشر Nutri-Score: ${gradeRaw.toUpperCase()}`);
     }
@@ -1238,18 +1255,18 @@ function computeHealthProfile(prod) {
 
     score = Math.max(5, Math.min(98, Math.round(score)));
 
-    let verdict = 'معتدل';
+    let verdict = prod?.healthStatus || 'معتدل';
     let badgeBg = '#fef3c7';
     let badgeColor = '#92400e';
     let barColor = '#f59e0b';
 
     if (score >= 75) {
-        verdict = 'صحي نسبياً';
+        verdict = prod?.healthStatus || 'صحي نسبياً';
         badgeBg = '#d1fae5';
         badgeColor = '#065f46';
         barColor = '#10b981';
     } else if (score < 45) {
-        verdict = 'أقل صحية / استهلاك مقنّن';
+        verdict = prod?.healthStatus || 'أقل صحية / استهلاك مقنّن';
         badgeBg = '#fee2e2';
         badgeColor = '#991b1b';
         barColor = '#ef4444';
@@ -1257,7 +1274,7 @@ function computeHealthProfile(prod) {
 
     const hasIngredients = Boolean(prod?.ingredients_text && String(prod.ingredients_text).trim());
     const hasNutriments = [energyKcal, sugars, satFat, fat, carbs, salt, fiber, proteins].some(v => v !== null) || vitaminsList.length > 0;
-    const hasData = hasIngredients || hasNutriments || Boolean(gradeRaw) || Boolean(novaNum);
+    const hasData = hasIngredients || hasNutriments || Boolean(gradeRaw) || Boolean(novaNum) || Boolean(prod?.healthStatus) || Boolean(prod?.healthNotes);
 
     return {
         score,
@@ -1296,6 +1313,12 @@ function renderHealthAndNutritionPanel(prod) {
         return;
     }
 
+    const descHtml = prod?.description
+        ? `<div style="margin-bottom:8px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:0.78rem; line-height:1.5;">
+               <strong style="color:#0f172a;">معلومات المنتج:</strong> ${prod.description}
+           </div>`
+        : '';
+
     const notesHtml = hp.notes.length
         ? `<div class="health-notes">${hp.notes.map(n => `<div>• ${n}</div>`).join('')}</div>`
         : '';
@@ -1318,7 +1341,7 @@ function renderHealthAndNutritionPanel(prod) {
     box.innerHTML = `
         <div class="health-header">
             <div>
-                <div style="font-weight:800; font-size:0.9rem;">🩺 التقييم الصحي والقيم الغذائية (لكل 100g)</div>
+                <div style="font-weight:800; font-size:0.9rem;">🩺 التقييم الصحي والقيم الغذائية</div>
                 <div style="font-size:0.72rem; color:var(--text-muted);">المؤشرات: ${hp.grade} • ${hp.nova} • مضافات: ${hp.additivesCount}</div>
             </div>
             <span class="health-score-pill" style="background:${hp.badgeBg}; color:${hp.badgeColor};">
@@ -1328,6 +1351,7 @@ function renderHealthAndNutritionPanel(prod) {
         <div class="health-meter">
             <div class="health-meter-fill" style="width:${hp.score}%; background:${hp.barColor};"></div>
         </div>
+        ${descHtml}
         <div class="nutri-grid">
             <div class="nutri-cell"><span>السعرات الحرارية</span><strong>${hp.nutrients.energyKcal}</strong></div>
             <div class="nutri-cell"><span>السكر</span><strong>${hp.nutrients.sugars}</strong></div>
@@ -1341,9 +1365,6 @@ function renderHealthAndNutritionPanel(prod) {
         ${vitaminsHtml}
         ${ingredientsHtml}
         ${notesHtml}
-        <div style="margin-top:6px; font-size:0.68rem; color:#64748b;">
-            مؤشر غذائي تقديري مبني على بيانات Open Food Facts (محفوظ محلياً؛ ويُخزَّن في القاعدة المشتركة فقط عند الشراء أو التعديل).
-        </div>
     `;
     box.classList.remove('hidden');
 }
@@ -1363,6 +1384,7 @@ async function openProductDetailsModal(code) {
     const consPrice = hasValidPrice(prod.consensus_price);
     const curr = prod.price_currency || 'MAD';
     const safeCode = String(prod.code).replace(/'/g, "");
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
 
     const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2790%27 height=%2790%27 viewBox=%270 0 90 90%27%3E%3Crect width=%2790%27 height=%2790%27 rx=%2712%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2713%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
 
@@ -1370,11 +1392,11 @@ async function openProductDetailsModal(code) {
         ? `<div class="nutri-grid">
                ${hp.vitamins.map(v => `<div class="nutri-cell"><span>${v.label}</span><strong>${v.value}</strong></div>`).join('')}
            </div>`
-        : `<div style="font-size:0.78rem; color:var(--text-muted);">لا توجد فيتامينات أو معادن مفصّلة مسجلة لهذا المنتج في Open Food Facts.</div>`;
+        : `<div style="font-size:0.78rem; color:var(--text-muted);">لا توجد فيتامينات أو معادن مفصّلة مسجلة لهذا المنتج.</div>`;
 
     const ingredientsBlock = hp.ingredientsText
         ? `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:0.8rem; line-height:1.55;">${hp.ingredientsText}</div>`
-        : `<div style="font-size:0.78rem; color:var(--text-muted);">المكونات غير متوفرة في قاعدة بيانات Open Food Facts لهذا المنتج.</div>`;
+        : `<div style="font-size:0.78rem; color:var(--text-muted);">المكونات غير متوفرة لهذا المنتج.</div>`;
 
     const notesBlock = hp.notes && hp.notes.length > 0
         ? `<div class="health-notes" style="margin-top:8px;">${hp.notes.map(n => `<div>• ${n}</div>`).join('')}</div>`
@@ -1383,6 +1405,7 @@ async function openProductDetailsModal(code) {
     const extras = [
         ['الباركود', prod.code || '-'],
         ['العلامة التجارية', prod.brands || 'غير محدد'],
+        ['وصف المنتج', prod.description || prod.generic_name || '-'],
         ['الكمية / الحصة', `${prod.quantity || '-'} ${prod.serving_size ? '• حصة: ' + prod.serving_size : ''}`],
         ['الفئة', prod.mapped_category || 'مواد غذائية'],
         ['الثمن المسجل', effPrice ? `${effPrice} ${curr}` : 'بدون سعر مسجل'],
@@ -1394,7 +1417,7 @@ async function openProductDetailsModal(code) {
 
     document.getElementById('product-details-body').innerHTML = `
         <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
-            <img src="${prod.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:78px; height:78px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid var(--border); padding:4px;">
+            <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:78px; height:78px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid var(--border); padding:4px;">
             <div style="flex:1;">
                 <div style="font-weight:800; font-size:1rem; line-height:1.35;">${prod.product_name}</div>
                 <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${prod.brands || prod.code}</div>
@@ -1859,7 +1882,7 @@ function toggleModal(id) {
     document.getElementById(id).classList.toggle('hidden');
 }
 
-// ==================== WALLETS MANAGEMENT (CREATE, EDIT, DELETE, DEPOSIT, TRANSFER) ====================
+// ==================== WALLETS MANAGEMENT ====================
 function renderWallets() {
     const list = document.getElementById('wallets-list');
     list.innerHTML = '';
@@ -2308,11 +2331,15 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
     const extracted = extractPriceFromOFF(p);
     const price = savedPrice !== null ? savedPrice : (appData.prices[code] || extracted || '');
 
+    const offImg = p.image_front_small_url || p.image_small_url || p.image_front_url || p.image_url || '';
+    const fallbackCodeImg = p.imageUrl || '';
+
     const item = {
         code: code,
         url: p.url || `https://world.openfoodfacts.org/product/${code}`,
         product_name: name,
-        generic_name: p.generic_name || '',
+        generic_name: p.generic_name || p.description || '',
+        description: p.description || p.generic_name || '',
         quantity: p.quantity || '',
         serving_size: p.serving_size || '',
         created_t: p.created_t || '',
@@ -2330,8 +2357,8 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
         purchase_places: p.purchase_places || '',
         countries: p.countries || 'المغرب',
         countries_tags: Array.isArray(p.countries_tags) ? p.countries_tags.join(', ') : (p.countries_tags || ''),
-        ingredients_text: p.ingredients_text_ar || p.ingredients_text_fr || p.ingredients_text || '',
-        ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(i => i.text).join(', ') : '',
+        ingredients_text: p.ingredients_text_ar || p.ingredients_text_fr || p.ingredients_text || p.ingredients || '',
+        ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(i => i.text).join(', ') : (p.ingredients || ''),
         traces: p.traces || '',
         traces_tags: Array.isArray(p.traces_tags) ? p.traces_tags.join(', ') : (p.traces_tags || ''),
         additives_n: p.additives_n ?? '',
@@ -2344,11 +2371,15 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
         carbon_footprint: p.nutriments ? (p.nutriments['carbon-footprint_100g'] || '') : '',
         fruits_veg_nuts: p.nutriments ? (p.nutriments['fruits-vegetables-nuts_100g'] || '') : '',
         ph_100g: p.nutriments ? (p.nutriments['ph_100g'] || '') : '',
-        image_url: p.image_front_small_url || p.image_small_url || p.image_front_url || p.image_url || '',
+        image_url: resolveProductImage(offImg, fallbackCodeImg),
+        imageUrl: fallbackCodeImg || offImg || '',
         image_ingredients_url: p.image_ingredients_url || '',
         image_nutrition_url: p.image_nutrition_url || '',
         mapped_category: mappedCat,
         price_mad: price,
+        healthStatus: p.healthStatus || '',
+        healthScore: p.healthScore || '',
+        healthNotes: p.healthNotes || '',
         consensus_price: p.consensus_price || '',
         consensus_votes_count: p.consensus_votes_count || 0,
         consensus_total_voters: p.consensus_total_voters || 0,
@@ -2376,6 +2407,7 @@ async function fetchJSONFast(urls, timeoutMs = 7000) {
 async function fetchProductFromOFF(barcode, customPrice = null, customCat = null, silent = false, publishShared = false) {
     const cleanCode = String(barcode).replace(/\D/g, '').trim();
     if (!cleanCode) return null;
+    const existingLocal = await dbGet('products', cleanCode);
     const endpoints = [
         `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`,
         `https://ma.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`
@@ -2383,6 +2415,9 @@ async function fetchProductFromOFF(barcode, customPrice = null, customCat = null
     const data = await fetchJSONFast(endpoints, 6500);
     if (data && (data.status === 1 || data.status === '1') && data.product) {
         const normalized = normalizeOFFProduct(data, customPrice, customCat);
+        // الأولوية لصورة Open Food Facts إذا وجدت، وإلا الاحتفاظ بصورة الكود الموجودة مسبقاً
+        normalized.image_url = resolveProductImage(normalized.image_url, existingLocal?.imageUrl || existingLocal?.image_url);
+        if (existingLocal?.imageUrl) normalized.imageUrl = existingLocal.imageUrl;
         await dbPut('products', normalized);
         if (publishShared && hasValidPrice(normalized.price_mad) !== null) {
             await submitPriceVoteAndPublishProduct(normalized, normalized.price_mad, true);
@@ -2421,7 +2456,7 @@ async function handleSearchInput() {
             const hScore = m.health_profile?.score ? ` • ${m.health_profile.score}% صحي` : '';
             return `
             <div onclick="selectLocalProduct('${m.code}')" style="padding:8px 10px; border-bottom:1px solid #eee; cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
-                <span><strong>${m.product_name}</strong> <small style="color:#6b7280;">(${m.brands || m.code}) • محلي${hScore}</small></span>
+                <span><strong>${m.product_name}</strong> <small style="color:#6b7280;">(${m.brands || m.code}) • محفوظ${hScore}</small></span>
                 <span style="color:var(--primary-dark); font-weight:700;">${effP ? effP + ' د.م' : ''}</span>
             </div>`;
         }).join('');
@@ -2481,7 +2516,7 @@ async function selectLocalProduct(code) {
     if (prod) {
         if (!prod.health_profile) prod.health_profile = computeHealthProfile(prod);
         document.getElementById('prod-barcode').value = prod.code;
-        displaySelectedProduct(prod, 'تم التحميل من قاعدة البيانات المحلية');
+        displaySelectedProduct(prod, 'تم التحميل من قاعدة البيانات');
     }
 }
 
@@ -2493,7 +2528,7 @@ async function lookupProduct() {
     const localProd = await dbGet('products', query);
     if (localProd) {
         if (!localProd.health_profile) localProd.health_profile = computeHealthProfile(localProd);
-        displaySelectedProduct(localProd, 'تم التحميل من القاعدة المحلية');
+        displaySelectedProduct(localProd, 'تم التحميل من القاعدة المحفوظة');
         return;
     }
 
@@ -2537,8 +2572,9 @@ async function displaySelectedProduct(prod, sourceMsg) {
     currentSelectedProduct = prod;
     if (!prod.health_profile) prod.health_profile = computeHealthProfile(prod);
 
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
     document.getElementById('prod-preview-box').classList.remove('hidden');
-    document.getElementById('prod-img').src = prod.image_url || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E';
+    document.getElementById('prod-img').src = displayImg || 'data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2765%27 height=%2765%27 viewBox=%270 0 65 65%27%3E%3Crect width=%2765%27 height=%2765%27 rx=%278%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2711%27 fill=%27%2364748b%27%3EBaztami%3C/text%3E%3C/svg%3E';
     document.getElementById('prod-display-name').textContent = prod.product_name;
     document.getElementById('prod-display-brand').textContent = `${prod.brands || ''} ${prod.quantity ? '• ' + prod.quantity : ''}`;
     document.getElementById('prod-source-badge').textContent = sourceMsg;
@@ -2562,7 +2598,7 @@ async function displaySelectedProduct(prod, sourceMsg) {
         ['نسبة الصحة التقديرية', `${prod.health_profile.score}% (${prod.health_profile.verdict})`],
         ['درجة المعالجة (NOVA) / Nutri-Score', `${prod.health_profile.nova} / ${prod.health_profile.grade}`],
         ['رابط المنتج (url)', prod.url],
-        ['الاسم العام (generic_name)', prod.generic_name],
+        ['الاسم العام / الوصف', prod.description || prod.generic_name],
         ['الكمية (quantity) / الحصة (serving_size)', `${prod.quantity} / ${prod.serving_size}`],
         ['العلامات التجارية (brands)', `${prod.brands} (${prod.brands_tags})`],
         ['الفئات (categories_fr / tags)', `${prod.categories_fr || prod.categories}`],
@@ -2883,6 +2919,7 @@ async function renderLocalProducts() {
         const customP = hasValidPrice(appData.prices[p.code]);
         const consP = hasValidPrice(p.consensus_price);
         const hp = p.health_profile || computeHealthProfile(p);
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl);
         let priceText = effPrice ? `${effPrice} ${curr}` : 'بدون سعر مسجل';
         if (customP !== null && consP !== null && Math.abs(customP - consP) > 0.01) {
             priceText += ` • متداول: ${consP} ${curr}`;
@@ -2890,7 +2927,7 @@ async function renderLocalProducts() {
         const safeCode = String(p.code).replace(/'/g, "");
         return `
         <div class="tx-item" style="gap:10px; align-items:flex-start;">
-            <img src="${p.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:48px; height:48px; object-fit:contain; border-radius:8px; background:#f8fafc;">
+            <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" style="width:48px; height:48px; object-fit:contain; border-radius:8px; background:#f8fafc;">
             <div style="flex:1;">
                 <div style="font-weight:700; font-size:0.9rem;">${p.product_name}</div>
                 <div style="font-size:0.75rem; color:var(--text-muted);">الباركود: ${p.code} • ${p.mapped_category || 'مواد غذائية'} • صحة ${hp.score}%${p.brands ? ' • ' + p.brands : ''}</div>
@@ -3007,7 +3044,6 @@ async function saveLocalProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    // يُخزَّن في القاعدة المشتركة عند التعديل (إذا كان له سعر صالح أو تم تعديله)
     const priceToPublish = validP !== null ? validP : (hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad));
     if (priceToPublish !== null) {
         await submitPriceVoteAndPublishProduct(prod, priceToPublish);
@@ -3072,12 +3108,11 @@ async function confirmPurchase() {
         price_mad: unitPriceRounded,
         price_currency: baseProd.price_currency || 'MAD',
         countries: baseProd.countries || 'المغرب',
-        image_url: baseProd.image_url || ''
+        image_url: resolveProductImage(baseProd.image_url, baseProd.imageUrl)
     };
     prodRecord.health_profile = computeHealthProfile(prodRecord);
 
     await dbPut('products', prodRecord);
-    // تخزين المنتج في القاعدة المشتركة لأنه تم شراؤه
     await submitPriceVoteAndPublishProduct(prodRecord, unitPriceRounded);
 
     if (!navigator.onLine && barcode && /^\d+$/.test(barcode)) {
@@ -3277,7 +3312,7 @@ async function purgeNonMoroccanProducts() {
     let clearedForeignPrices = 0;
 
     for (const p of all) {
-        const isManual = String(p.code || '').startsWith('MANUAL_');
+        const isManual = String(p.code || '').startsWith('MANUAL_') || p.source === 'manual';
         if (!isManual && !isStrictlyMoroccanProduct(p)) {
             await dbDelete('products', p.code);
             delete appData.prices[p.code];
@@ -3350,6 +3385,7 @@ async function renderCatalogGrid() {
         const customP = hasValidPrice(appData.prices[p.code]);
         const consP = hasValidPrice(p.consensus_price);
         const hp = p.health_profile || computeHealthProfile(p);
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl);
         const diffNote = (customP !== null && consP !== null && Math.abs(customP - consP) > 0.01)
             ? `<div style="font-size:0.68rem; color:#1d4ed8; font-weight:600;">المتداول: ${consP} ${p.price_currency || 'MAD'}</div>`
             : '';
@@ -3360,7 +3396,7 @@ async function renderCatalogGrid() {
         <div class="market-card">
             <div class="market-img-wrap" onclick="openProductDetailsModal('${safeCode}')" style="cursor:pointer;">
                 <span class="market-cat-badge">${p.mapped_category || 'مواد غذائية'}</span>
-                <img src="${p.image_url || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.product_name}">
+                <img src="${displayImg || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.product_name}">
             </div>
             <div class="market-body">
                 <div>
@@ -3415,9 +3451,10 @@ async function openCatalogEditModal(code) {
     if (!prod) return showToast('المنتج غير موجود');
     activeCatalogModalProd = prod;
     const fallbackImg = "data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2780%27 height=%2780%27 viewBox=%270 0 80 80%27%3E%3Crect width=%2780%27 height=%2780%27 rx=%2710%27 fill=%27%23f1f5f9%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2712%27 fill=%27%2394a3b8%27%3EBaztami%3C/text%3E%3C/svg%3E";
+    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl);
 
     document.getElementById('cat-edit-code').value = prod.code;
-    document.getElementById('cat-edit-img').src = prod.image_url || fallbackImg;
+    document.getElementById('cat-edit-img').src = displayImg || fallbackImg;
     document.getElementById('cat-edit-code-badge').textContent = `الباركود: ${prod.code}`;
     document.getElementById('cat-edit-name').value = prod.product_name || '';
     document.getElementById('cat-edit-brand').value = prod.brands || '';
@@ -3485,7 +3522,6 @@ async function saveCatalogProductEdit() {
     saveUserData();
     await dbPut('products', prod);
 
-    // يُخزَّن في القاعدة المشتركة عند التعديل (إذا كان له سعر صالح أو تم تعديله)
     const priceToPublish = validP !== null ? validP : (hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad));
     if (priceToPublish !== null) {
         await submitPriceVoteAndPublishProduct(prod, priceToPublish);
@@ -3567,33 +3603,44 @@ function getCurrentFirebaseUid() {
 
 function extractSharedPricedRecord(rawItem) {
     if (!rawItem || typeof rawItem !== 'object') return null;
-    const code = String(rawItem.code || '').trim();
+    const code = String(rawItem.code || rawItem.barcode || '').trim();
     if (!code) return null;
 
     const votesStats = computeConsensusFromVotes(rawItem.votes);
     const price =
         (votesStats && hasValidPrice(votesStats.price)) ||
         hasValidPrice(rawItem.consensus_price) ||
-        hasValidPrice(rawItem.price_mad);
+        hasValidPrice(rawItem.price_mad) ||
+        hasValidPrice(rawItem.price);
 
-    if (price === null) return null;
+    if (price === null && !rawItem.product_name && !rawItem.name) return null;
+
+    const offImg = rawItem.image_url || '';
+    const customImg = rawItem.imageUrl || '';
+    const resolvedImg = resolveProductImage(offImg, customImg);
 
     const record = {
         code,
-        product_name: rawItem.product_name || 'منتج غير مسمى',
+        product_name: rawItem.product_name || rawItem.name || 'منتج غير مسمى',
         brands: rawItem.brands || '',
         quantity: rawItem.quantity || '',
-        mapped_category: rawItem.mapped_category || 'مواد غذائية',
-        price_currency: rawItem.price_currency || 'MAD',
-        image_url: String(rawItem.image_url || '').trim(),
+        description: rawItem.description || rawItem.generic_name || '',
+        mapped_category: rawItem.mapped_category || rawItem.category || 'مواد غذائية',
+        price_currency: rawItem.price_currency || rawItem.currency || 'MAD',
+        image_url: resolvedImg,
+        imageUrl: customImg || offImg || '',
         countries: rawItem.countries || 'المغرب',
-        ingredients_text: rawItem.ingredients_text || '',
+        ingredients_text: rawItem.ingredients_text || rawItem.ingredients || '',
         additives_tags: rawItem.additives_tags || '',
         nova_group: rawItem.nova_group || '',
         nutriscore_grade: rawItem.nutriscore_grade || '',
         nutriments: (rawItem.nutriments && typeof rawItem.nutriments === 'object') ? rawItem.nutriments : {},
-        price_mad: price,
-        consensus_price: price,
+        healthStatus: rawItem.healthStatus || '',
+        healthScore: rawItem.healthScore || '',
+        healthNotes: rawItem.healthNotes || '',
+        source: rawItem.source || '',
+        price_mad: price !== null ? price : '',
+        consensus_price: price !== null ? price : '',
         consensus_votes_count: (votesStats && votesStats.votesCount) || rawItem.consensus_votes_count || 1,
         consensus_total_voters: (votesStats && votesStats.totalVoters) || rawItem.consensus_total_voters || 1,
         consensus_share_pct: (votesStats && votesStats.sharePct) || rawItem.consensus_share_pct || 100
@@ -3613,9 +3660,13 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
         ? shared.nutriments
         : ((existing && existing.nutriments) || {});
 
-    const incomingImg = String(shared.image_url || '').trim();
     const existingImg = String((existing && existing.image_url) || '').trim();
-    const nextImg = incomingImg || existingImg || '';
+    const existingCustomImg = String((existing && existing.imageUrl) || '').trim();
+    // إذا كانت صورة Open Food Facts موجودة محلياً أو مشتركاً تُعطى الأولوية، وإلا تُجلب من imageUrl الموجودة في الكود
+    const nextImg = resolveProductImage(
+        isOpenFoodFactsImageUrl(existingImg) ? existingImg : shared.image_url,
+        shared.imageUrl || shared.image_url || existingCustomImg || existingImg
+    );
 
     const merged = {
         ...(existing || {}),
@@ -3623,15 +3674,21 @@ async function mergeSharedItemIntoLocalDB(rawItem) {
         product_name: shared.product_name || (existing && existing.product_name) || 'منتج غير مسمى',
         brands: shared.brands || (existing && existing.brands) || '',
         quantity: shared.quantity || (existing && existing.quantity) || '',
+        description: shared.description || (existing && existing.description) || '',
         mapped_category: shared.mapped_category || (existing && existing.mapped_category) || 'مواد غذائية',
         price_currency: shared.price_currency || 'MAD',
         image_url: nextImg,
+        imageUrl: shared.imageUrl || existingCustomImg || nextImg,
         countries: shared.countries || 'المغرب',
         ingredients_text: shared.ingredients_text || (existing && existing.ingredients_text) || '',
         additives_tags: shared.additives_tags || (existing && existing.additives_tags) || '',
         nova_group: shared.nova_group || (existing && existing.nova_group) || '',
         nutriscore_grade: shared.nutriscore_grade || (existing && existing.nutriscore_grade) || '',
         nutriments: mergedNutriments,
+        healthStatus: shared.healthStatus || (existing && existing.healthStatus) || '',
+        healthScore: shared.healthScore || (existing && existing.healthScore) || '',
+        healthNotes: shared.healthNotes || (existing && existing.healthNotes) || '',
+        source: shared.source || (existing && existing.source) || '',
         consensus_price: shared.consensus_price,
         consensus_votes_count: shared.consensus_votes_count,
         consensus_total_voters: shared.consensus_total_voters,
@@ -3675,9 +3732,12 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
                 ? shared.nutriments
                 : ((existing && existing.nutriments) || {});
 
-            const incomingImg = String(shared.image_url || '').trim();
             const existingImg = String((existing && existing.image_url) || '').trim();
-            const nextImg = incomingImg || existingImg || '';
+            const existingCustomImg = String((existing && existing.imageUrl) || '').trim();
+            const nextImg = resolveProductImage(
+                isOpenFoodFactsImageUrl(existingImg) ? existingImg : shared.image_url,
+                shared.imageUrl || shared.image_url || existingCustomImg || existingImg
+            );
 
             const item = {
                 ...(existing || {}),
@@ -3685,15 +3745,21 @@ async function pullSharedPricedProductsToLocal(refreshViews = true) {
                 product_name: shared.product_name || (existing && existing.product_name) || 'منتج غير مسمى',
                 brands: shared.brands || (existing && existing.brands) || '',
                 quantity: shared.quantity || (existing && existing.quantity) || '',
+                description: shared.description || (existing && existing.description) || '',
                 mapped_category: shared.mapped_category || (existing && existing.mapped_category) || 'مواد غذائية',
                 price_currency: shared.price_currency || 'MAD',
                 image_url: nextImg,
+                imageUrl: shared.imageUrl || existingCustomImg || nextImg,
                 countries: shared.countries || 'المغرب',
                 ingredients_text: shared.ingredients_text || (existing && existing.ingredients_text) || '',
                 additives_tags: shared.additives_tags || (existing && existing.additives_tags) || '',
                 nova_group: shared.nova_group || (existing && existing.nova_group) || '',
                 nutriscore_grade: shared.nutriscore_grade || (existing && existing.nutriscore_grade) || '',
                 nutriments: mergedNutriments,
+                healthStatus: shared.healthStatus || (existing && existing.healthStatus) || '',
+                healthScore: shared.healthScore || (existing && existing.healthScore) || '',
+                healthNotes: shared.healthNotes || (existing && existing.healthNotes) || '',
+                source: shared.source || (existing && existing.source) || '',
                 consensus_price: shared.consensus_price,
                 consensus_votes_count: shared.consensus_votes_count,
                 consensus_total_voters: shared.consensus_total_voters,
@@ -3747,9 +3813,11 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 product_name: prod.product_name || 'منتج غير مسمى',
                 brands: prod.brands || '',
                 quantity: prod.quantity || '',
+                description: prod.description || '',
                 mapped_category: prod.mapped_category || 'مواد غذائية',
                 price_currency: prod.price_currency || 'MAD',
                 image_url: prod.image_url || '',
+                imageUrl: prod.imageUrl || prod.image_url || '',
                 countries: prod.countries || 'المغرب',
                 ingredients_text: prod.ingredients_text || '',
                 additives_tags: prod.additives_tags || '',
@@ -3778,15 +3846,22 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
                 ? prod.nutriments
                 : (base.nutriments || {});
 
+            const resolvedImg = resolveProductImage(
+                isOpenFoodFactsImageUrl(prod.image_url) ? prod.image_url : base.image_url,
+                prod.imageUrl || prod.image_url || base.imageUrl || base.image_url
+            );
+
             const mergedRecord = {
                 ...base,
                 code: prod.code,
                 product_name: prod.product_name || base.product_name || 'منتج غير مسمى',
                 brands: prod.brands || base.brands || '',
                 quantity: prod.quantity || base.quantity || '',
+                description: prod.description || base.description || '',
                 mapped_category: prod.mapped_category || base.mapped_category || 'مواد غذائية',
                 price_currency: prod.price_currency || base.price_currency || 'MAD',
-                image_url: prod.image_url || base.image_url || '',
+                image_url: resolvedImg,
+                imageUrl: prod.imageUrl || base.imageUrl || resolvedImg,
                 countries: prod.countries || base.countries || 'المغرب',
                 ingredients_text: prod.ingredients_text || base.ingredients_text || '',
                 additives_tags: prod.additives_tags || base.additives_tags || '',
@@ -3828,7 +3903,6 @@ async function submitPriceVoteAndPublishProduct(prod, priceVal, silent = false) 
     }
 }
 
-// يرفع فقط المنتجات التي تم شراؤها أو تعديلها (لا يرفع أي منتج لم يُشترَ أو يُعدَّل)
 async function syncPricedOrPurchasedProductsToSharedCatalog() {
     if (!db || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
     try {
