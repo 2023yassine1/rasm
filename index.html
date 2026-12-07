@@ -689,8 +689,8 @@
 
             <div class="grid-2">
                 <div class="form-group">
-                    <label>الثمن (بالدرهم MAD)</label>
-                    <input type="number" id="buy-price" step="0.01" placeholder="0.00">
+                    <label>الثمن (بالدرهم MAD — اختياري إذا لم يكن متوفراً)</label>
+                    <input type="number" id="buy-price" step="0.01" placeholder="اتركه فارغاً إن لم يوجد ثمن">
                     <div id="buy-consensus-box" class="consensus-hint hidden"></div>
                 </div>
                 <div class="form-group">
@@ -748,7 +748,7 @@
                 <button class="btn btn-warning btn-sm" onclick="switchTab('catalog', document.getElementById('nav-catalog'))">🛍️ تصفح كمتجر</button>
             </div>
             <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-                يعتمد التطبيق على <strong>القاعدة المشتركة</strong> و<strong>Open Food Facts</strong> مباشرة ويخزن بيانات المنتجات تلقائياً دون تدخل يدوي عند تفعيل الأدمن.
+                يبحث التطبيق باستمرار عن المنتجات في <strong>Open Food Facts</strong> وكلما وجد منتجاً غير موجود في <strong>القاعدة المشتركة</strong> يخزنه فيها تلقائياً بدون ثمن وهمي.
             </p>
             <div class="grid-2" style="margin-bottom:12px;">
                 <div class="stat-box">
@@ -764,16 +764,16 @@
             <!-- Admin-Only Auto-Ingest & OFF Fetch Controls -->
             <div id="admin-off-fetch-controls" class="hidden" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:10px;">
                 <div style="font-weight:800; font-size:0.88rem; color:#0f172a; margin-bottom:8px;">
-                    🛡️ السحب والتخزين التلقائي من Open Food Facts إلى القاعدة المشتركة (للأدمن)
+                    🛡️ السحب والتخزين التلقائي المستمر من Open Food Facts إلى القاعدة المشتركة (للأدمن)
                 </div>
 
                 <div class="form-group">
                     <label>نطاق السحب من Open Food Facts</label>
                     <select id="bulk-region" onchange="resetAutoIngestCursor()">
+                        <option value="all_world">كل المنتجات المتوفرة في Open Food Facts (بلا حدود)</option>
                         <option value="morocco_broad">منتجات المغرب (المغرب + باركود 611 - نطاق واسع)</option>
                         <option value="morocco_strict">منتجات المغرب الصارمة (611 + علامات مغربية فقط)</option>
                         <option value="both">منتجات المغرب وأوروبا معاً</option>
-                        <option value="all_world">كل المنتجات المتوفرة في Open Food Facts</option>
                     </select>
                 </div>
 
@@ -797,17 +797,17 @@
                     </div>
 
                     <div id="admin-auto-ingest-status" style="font-size:0.75rem; color:#065f46; margin-top:8px; line-height:1.45;">
-                        عند التفعيل: يذهب التطبيق تلقائياً إلى Open Food Facts ويجلب بيانات ومعلومات المنتجات ويخزنها في القاعدة المشتركة دون تدخل يدوي.
+                        عند التفعيل: يبحث التطبيق تلقائياً في صفحات Open Food Facts وكلما وجد منتجاً غير موجود في القاعدة المشتركة يخزنه فيها فوراً.
                     </div>
                 </div>
 
                 <!-- Optional Manual Batch Fetch (Secondary) -->
                 <details style="margin-top:10px; background:#fff;">
-                    <summary style="font-size:0.82rem; color:#475569;">سحب دفعة محددة يدوياً (اختياري)</summary>
+                    <summary style="font-size:0.82rem; color:#475569;">سحب دفعة محددة يدوياً أو كل المتوفر (اختياري)</summary>
                     <div style="margin-top:10px;">
                         <label style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:0.8rem; margin-bottom:8px; cursor:pointer;">
                             <input type="checkbox" id="fetch-prices-during-bulk" style="width:auto;">
-                            جلب الأسعار من Open Prices أثناء السحب
+                            جلب الأسعار الحقيقية من Open Prices أثناء السحب (يُترك فارغاً إن لم يوجد)
                         </label>
                         <div class="form-group" style="margin-bottom:8px;">
                             <label>عدد المنتجات</label>
@@ -846,8 +846,8 @@
             </div>
             <div class="grid-2">
                 <div class="form-group">
-                    <label>السعر الخاص بك</label>
-                    <input type="number" step="0.01" id="edit-prod-price" placeholder="مثال: 12.50">
+                    <label>السعر الخاص بك (اتركه فارغاً إن لم يوجد)</label>
+                    <input type="number" step="0.01" id="edit-prod-price" placeholder="فارغ إن لم يوجد ثمن">
                     <div id="edit-consensus-box" class="consensus-hint hidden"></div>
                 </div>
                 <div class="form-group">
@@ -979,7 +979,7 @@
         <div class="card">
             <div class="card-title">النسخ الاحتياطي والمزامنة السحابية (Firebase)</div>
             <p id="fb-status-detail" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
-                المشروع: baztam-2fc49 • يعتمد على القاعدة المشتركة وOpen Food Facts مباشرة ويعرض السعر المتداول الأكثر شيوعاً في الشهر الحالي تلقائياً.
+                المشروع: baztam-2fc49 • يعتمد على القاعدة المشتركة وOpen Food Facts مباشرة ويعرض السعر الحقيقي المتداول أو يتركه فارغاً إن لم يوجد.
             </p>
             <div style="display:flex; flex-direction:column; gap:10px;">
                 <button class="btn btn-primary" onclick="syncAllToFirebaseNow()">☁️ رفع ومزامنة بياناتي والأسعار الآن</button>
@@ -996,7 +996,7 @@
                 <button class="btn btn-outline btn-sm" onclick="refreshAdminAll()">🔄 تحديث</button>
             </div>
             <p style="font-size:0.78rem; color:#7f1d1d; margin-bottom:10px;">
-                التخزين في القاعدة المشتركة يعمل <strong>تلقائياً بدون مراجعة</strong> وفق تصويت الأغلبية (نعم / لا) والأسعار المتداولة الشهرية.
+                التخزين في القاعدة المشتركة يعمل <strong>تلقائياً بدون مراجعة</strong> وفق تصويت الأغلبية (نعم / لا) والأسعار الحقيقية المسجلة.
             </p>
 
             <div class="detail-section" style="background:#fff; border-color:#fecaca; margin-bottom:12px;">
@@ -1143,8 +1143,8 @@
                         <select id="det-edit-category"></select>
                     </div>
                     <div class="form-group">
-                        <label>الثمن (MAD — متداول الشهر)</label>
-                        <input type="number" step="0.01" id="det-edit-price" placeholder="0.00">
+                        <label>الثمن (MAD — اتركه فارغاً إن لم يوجد)</label>
+                        <input type="number" step="0.01" id="det-edit-price" placeholder="فارغ إن لم يوجد ثمن">
                     </div>
                 </div>
                 <div class="detail-section" style="margin-bottom:8px;">
@@ -1201,8 +1201,8 @@
             </div>
             <div class="grid-2">
                 <div class="form-group">
-                    <label>السعر الخاص بك</label>
-                    <input type="number" step="0.01" id="cat-edit-price" placeholder="0.00">
+                    <label>السعر الخاص بك (اتركه فارغاً إن لم يوجد)</label>
+                    <input type="number" step="0.01" id="cat-edit-price" placeholder="فارغ إن لم يوجد ثمن">
                     <div id="cat-consensus-box" class="consensus-hint hidden"></div>
                 </div>
                 <div class="form-group">
@@ -1303,16 +1303,27 @@ function upsertSharedProductInMemory(prod, countAsNewIfFresh = false) {
         code: cleanCode
     };
 
-    if (monthInfo) {
-        merged.monthly_prevailing_price = monthInfo.price;
+    const validMonthPrice = monthInfo ? hasValidPrice(monthInfo.price) : null;
+    const validSavedMonthPrice = hasValidPrice(merged.monthly_prevailing_price);
+    const validConsensusPrice = hasValidPrice(merged.consensus_price);
+    const validDirectPrice = hasValidPrice(merged.price_mad);
+
+    if (validMonthPrice !== null) {
+        merged.monthly_prevailing_price = validMonthPrice;
         merged.monthly_prevailing_month = monthInfo.monthKey;
         merged.monthly_prevailing_count = monthInfo.count;
         merged.monthly_prevailing_total = monthInfo.total;
-        merged.price_mad = monthInfo.price;
-    } else if (hasValidPrice(merged.monthly_prevailing_price) !== null) {
-        merged.price_mad = hasValidPrice(merged.monthly_prevailing_price);
-    } else if (hasValidPrice(merged.consensus_price) !== null) {
-        merged.price_mad = hasValidPrice(merged.consensus_price);
+        merged.price_mad = validMonthPrice;
+    } else if (validSavedMonthPrice !== null) {
+        merged.price_mad = validSavedMonthPrice;
+    } else if (validConsensusPrice !== null) {
+        merged.price_mad = validConsensusPrice;
+    } else if (validDirectPrice !== null) {
+        merged.price_mad = validDirectPrice;
+    } else {
+        merged.price_mad = '';
+        merged.monthly_prevailing_price = '';
+        merged.consensus_price = '';
     }
 
     merged.image_url = resolveProductImage(
@@ -1735,7 +1746,7 @@ async function saveAdminFeatureFlags(extraOverrides = {}) {
     }
 }
 
-// ==================== ADMIN AUTO-INGEST FROM OPEN FOOD FACTS ====================
+// ==================== CONTINUOUS ADMIN AUTO-INGEST FROM OPEN FOOD FACTS ====================
 let autoIngestTimer = null;
 let autoIngestPage = 1;
 let autoIngestBusy = false;
@@ -1753,7 +1764,7 @@ function updateAutoIngestStatusLabel() {
     const el = document.getElementById('admin-auto-ingest-status');
     if (!el) return;
     if (currentFeatureFlags.autoIngestFromOFF) {
-        el.textContent = `🟢 السحب والتخزين التلقائي مفعّل — يتجه التطبيق تلقائياً إلى Open Food Facts ويجلب بيانات المنتجات الجديدة ويخزنها في القاعدة المشتركة (صفحة ${autoIngestPage}).`;
+        el.textContent = `🟢 السحب والتخزين التلقائي المستمر مفعّل — يبحث تلقائياً في Open Food Facts (صفحة ${autoIngestPage}) وكلما وجد منتجاً غير موجود في القاعدة المشتركة يخزنه فيها فوراً.`;
     } else {
         el.textContent = '⚪ السحب والتخزين التلقائي متوقف حالياً. اضغط زر التفعيل لتشغيله تلقائياً دون تدخل يدوي.';
     }
@@ -1770,7 +1781,7 @@ async function toggleAdminAutoIngest(forcedValue = undefined) {
 
     await saveAdminFeatureFlags({ autoIngestFromOFF: nextVal });
     if (nextVal) {
-        showToast('تم تفعيل السحب والتخزين التلقائي من Open Food Facts ✓');
+        showToast('تم تفعيل السحب والتخزين التلقائي المستمر من Open Food Facts ✓');
         runAutoIngestCycle();
     } else {
         stopAutoIngestLoop();
@@ -1784,7 +1795,7 @@ function startAutoIngestLoopIfEnabled() {
     runAutoIngestCycle();
     autoIngestTimer = setInterval(() => {
         runAutoIngestCycle();
-    }, 15000);
+    }, 3500);
 }
 
 function stopAutoIngestLoop() {
@@ -1800,31 +1811,27 @@ async function runAutoIngestCycle() {
     }
     autoIngestBusy = true;
     try {
-        const region = document.getElementById('bulk-region')?.value || 'morocco_broad';
-        const { items, rawCount } = await fetchOFFPageReal(region, 25, autoIngestPage);
-        let addedNow = 0;
+        const region = document.getElementById('bulk-region')?.value || 'all_world';
+        const { items, rawCount } = await fetchOFFPageReal(region, 100, autoIngestPage);
+        const newItems = items.filter(item => item.code && !getSharedProductByCode(item.code));
 
-        for (const item of items) {
-            if (!item.code || getSharedProductByCode(item.code)) continue;
-            item.health_profile = computeHealthProfile(item);
-            item.image_url = resolveProductImage(item.image_url, item.imageUrl, item.code);
-            const ok = await submitPriceVoteAndPublishProduct(item, item.price_mad || 1, true, false, true);
-            if (ok) addedNow++;
+        if (newItems.length > 0) {
+            for (const item of newItems) {
+                item.health_profile = computeHealthProfile(item);
+                item.image_url = resolveProductImage(item.image_url, item.imageUrl, item.code);
+                await submitPriceVoteAndPublishProduct(item, item.price_mad || '', true, false, true);
+            }
+            updateDatabaseStats();
+            if (!document.getElementById('tab-catalog')?.classList.contains('hidden')) renderCatalogGrid();
+            if (!document.getElementById('tab-database')?.classList.contains('hidden')) renderLocalProducts();
         }
 
-        if (rawCount && rawCount >= 25) {
+        if (rawCount && rawCount > 0) {
             autoIngestPage += 1;
         } else {
             autoIngestPage = 1;
         }
-
-        updateDatabaseStats();
-        if (!document.getElementById('tab-catalog')?.classList.contains('hidden')) renderCatalogGrid();
-        if (!document.getElementById('tab-database')?.classList.contains('hidden')) renderLocalProducts();
-
-        if (addedNow > 0) {
-            showToast(`⚡ تمت إضافة ${addedNow} منتج جديد من Open Food Facts إلى القاعدة المشتركة تلقائياً`);
-        }
+        updateAutoIngestStatusLabel();
     } catch (e) {
         console.warn('Auto ingest cycle warning:', e);
     } finally {
@@ -2532,8 +2539,8 @@ async function saveBuyNutritionEdits() {
     const priceForShared = hasValidPrice(document.getElementById('buy-price').value) ||
         hasValidPrice(updatedProd.monthly_prevailing_price) ||
         hasValidPrice(updatedProd.consensus_price) ||
-        hasValidPrice(updatedProd.price_mad) || 1;
-    await submitPriceVoteAndPublishProduct(updatedProd, priceForShared, false, true);
+        hasValidPrice(updatedProd.price_mad) || '';
+    await submitPriceVoteAndPublishProduct(updatedProd, priceForShared, Boolean(priceForShared), true);
 
     const refreshed = getSharedProductByCode(code) || updatedProd;
     currentSelectedProduct = refreshed;
@@ -2620,7 +2627,7 @@ async function submitDataAccuracyVote(voteChoice, codeParam = '') {
     if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
         const key = sanitizeFirebaseKey(targetCode);
         const itemRef = fbRTDB.ref('shared_catalog/products/' + key);
-        const priceForShared = hasValidPrice(prod.monthly_prevailing_price) || hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad) || hasValidPrice(appData.prices[targetCode]) || 1;
+        const priceForShared = hasValidPrice(prod.monthly_prevailing_price) || hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad) || hasValidPrice(appData.prices[targetCode]) || '';
         await submitPriceVoteAndPublishProduct(prod, priceForShared, false, false);
 
         try {
@@ -2863,12 +2870,13 @@ async function saveDetailsModalEdits() {
 
     if (!newName) return showToast('أدخل الاسم أولاً');
 
-    let validPrice = hasValidPrice(rawPrice);
-    if (rawPrice !== '' && validPrice === null) {
-        return showToast('أدخل سعراً صحيحاً');
-    }
-    if (validPrice !== null) {
+    let validPrice = null;
+    if (rawPrice !== '') {
+        validPrice = hasValidPrice(rawPrice);
+        if (validPrice === null) return showToast('أدخل سعراً صحيحاً أو اتركه فارغاً');
         appData.prices[code] = validPrice;
+    } else {
+        delete appData.prices[code];
     }
 
     const nextNutr = { ...(prod.nutriments || {}) };
@@ -2891,16 +2899,12 @@ async function saveDetailsModalEdits() {
         }
     }
 
-    const priceForShared = validPrice !== null
-        ? validPrice
-        : (hasValidPrice(prod.monthly_prevailing_price) || hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad) || 1);
-
     const updatedProd = {
         ...prod,
         code,
         product_name: newName,
         mapped_category: newCat,
-        price_mad: validPrice !== null ? validPrice : (prod.price_mad || priceForShared),
+        price_mad: validPrice !== null ? validPrice : '',
         price_currency: prod.price_currency || 'MAD',
         nutriments: nextNutr,
         ingredients_text: newIngredients,
@@ -2912,7 +2916,7 @@ async function saveDetailsModalEdits() {
 
     saveUserData();
     upsertSharedProductInMemory(updatedProd, false);
-    await submitPriceVoteAndPublishProduct(updatedProd, priceForShared, false, true);
+    await submitPriceVoteAndPublishProduct(updatedProd, validPrice !== null ? validPrice : '', validPrice !== null, true);
 
     const refreshed = getSharedProductByCode(code) || updatedProd;
     activeDetailsModalProd = refreshed;
@@ -2982,7 +2986,7 @@ async function openProductDetailsModal(code, preserveHealthToggle = false) {
 
     const prevailingDisplay = monthPrev
         ? `${monthPrev.price} ${curr} (الأكثر شيوعاً في ${formatYearMonthArabic(monthPrev.monthKey)} • ${monthPrev.count}/${monthPrev.total} مرات)`
-        : 'غير متوفر بعد';
+        : 'بدون ثمن مسجل';
 
     const extras = [
         ['حالة الصورة', isValidImageSource(displayImg) ? 'متوفرة' : 'بدون صورة'],
@@ -2991,7 +2995,7 @@ async function openProductDetailsModal(code, preserveHealthToggle = false) {
         ['الوصف / التفاصيل', prod.description || prod.generic_name || '-'],
         ['الكمية / الحصة', `${prod.quantity || '-'} ${prod.serving_size ? '• حصة: ' + prod.serving_size : ''}`],
         ['الفئة', prod.mapped_category || 'مواد غذائية'],
-        ['الثمن المعتمد', effPrice ? `${effPrice} ${curr}` : 'بدون سعر مسجل'],
+        ['الثمن المعتمد', hasValidPrice(effPrice) !== null ? `${effPrice} ${curr}` : 'بدون ثمن مسجل'],
         ['الثمن المتداول في الشهر', prevailingDisplay],
         ['المصدر / البلد', `${prod.origins || prod.countries || 'غير محدد'}`]
     ];
@@ -3974,7 +3978,7 @@ async function toggleFlash() {
     }
 }
 
-// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP ====================
+// ==================== OPEN FOOD FACTS & PRODUCT LOOKUP (REAL PRICES ONLY) ====================
 function extractPriceFromOFF(p) {
     if (!p || typeof p !== 'object') return '';
     const candidates = [
@@ -4042,7 +4046,10 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
     const catRaw = p.categories_fr || p.categories || '';
     const mappedCat = customCategory || mapCategoryToArabic(catRaw);
     const extracted = extractPriceFromOFF(p);
-    const price = savedPrice !== null ? savedPrice : (appData.prices[code] || extracted || '');
+    const validSaved = hasValidPrice(savedPrice);
+    const validAppPrice = hasValidPrice(appData.prices[code]);
+    const validExtracted = hasValidPrice(extracted);
+    const price = validSaved !== null ? validSaved : (validAppPrice !== null ? validAppPrice : (validExtracted !== null ? validExtracted : ''));
 
     const offImg = p.image_front_small_url || p.image_small_url || p.image_front_url || p.image_url || '';
     const fallbackCodeImg = p.imageUrl || '';
@@ -4068,7 +4075,7 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
         origins: p.origins || '',
         origins_tags: Array.isArray(p.origins_tags) ? p.origins_tags.join(', ') : (p.origins_tags || ''),
         purchase_places: p.purchase_places || '',
-        countries: p.countries || 'المغرب',
+        countries: p.countries || '',
         countries_tags: Array.isArray(p.countries_tags) ? p.countries_tags.join(', ') : (p.countries_tags || ''),
         ingredients_text: p.ingredients_text_ar || p.ingredients_text_fr || p.ingredients_text || p.ingredients || '',
         ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(i => i.text).join(', ') : (p.ingredients || ''),
@@ -4089,6 +4096,7 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
         image_nutrition_url: p.image_nutrition_url || '',
         mapped_category: mappedCat,
         price_mad: price,
+        price_currency: 'MAD',
         healthStatus: p.healthStatus || '',
         healthScore: p.healthScore || '',
         healthNotes: p.healthNotes || '',
@@ -4111,7 +4119,7 @@ function normalizeOFFProduct(raw, savedPrice = null, customCategory = null) {
     return item;
 }
 
-async function fetchJSONFast(urls, timeoutMs = 7000) {
+async function fetchJSONFast(urls, timeoutMs = 8000) {
     for (const u of urls) {
         try {
             const controller = new AbortController();
@@ -4151,7 +4159,8 @@ async function fetchProductFromOFF(barcode, customPrice = null, customCat = null
         }
         upsertSharedProductInMemory(normalized, countAsNew);
         if (publishShared) {
-            await submitPriceVoteAndPublishProduct(normalized, normalized.price_mad || 1, true, true, countAsNew);
+            const validP = hasValidPrice(normalized.price_mad);
+            await submitPriceVoteAndPublishProduct(normalized, validP !== null ? validP : '', validP !== null, true, countAsNew);
         }
         updateDatabaseStats();
         if (!silent) displaySelectedProduct(normalized, 'تم الجلب من Open Food Facts');
@@ -4185,7 +4194,7 @@ async function handleSearchInput() {
             return `
             <div onclick="selectSharedProduct('${m.code}')" style="padding:8px 10px; border-bottom:1px solid #eee; cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
                 <span><strong>${m.product_name}</strong> <small style="color:#6b7280;">(${m.brands || m.code}) • ${m.mapped_category || 'مواد غذائية'}${agLabel}</small></span>
-                <span style="color:var(--primary-dark); font-weight:700;">${effP ? effP + ' د.م' : ''}</span>
+                <span style="color:var(--primary-dark); font-weight:700;">${hasValidPrice(effP) !== null ? effP + ' د.م' : ''}</span>
             </div>`;
         }).join('');
         box.classList.remove('hidden');
@@ -4285,7 +4294,7 @@ async function lookupProduct() {
             product_name: /^\d+$/.test(query) ? '' : query,
             mapped_category: guessedCat,
             price_currency: 'MAD',
-            countries: 'المغرب',
+            price_mad: '',
             image_url: ''
         };
         displaySelectedProduct(manualDraft, 'يمكنك تحميل صورة وإدخال البيانات');
@@ -4296,7 +4305,7 @@ async function lookupProduct() {
             product_name: /^\d+$/.test(query) ? '' : query,
             mapped_category: guessedCat,
             price_currency: 'MAD',
-            countries: 'المغرب',
+            price_mad: '',
             image_url: ''
         };
         displaySelectedProduct(offlineDraft, 'غير متصل؛ يمكنك إدخال البيانات');
@@ -4335,8 +4344,8 @@ async function displaySelectedProduct(prod, sourceMsg, syncPriceInput = true) {
 
     const priceInput = document.getElementById('buy-price');
     const effPrice = getEffectiveProductPrice(prod);
-    if (syncPriceInput && effPrice !== '' && document.activeElement !== priceInput) {
-        priceInput.value = effPrice;
+    if (syncPriceInput && document.activeElement !== priceInput) {
+        priceInput.value = hasValidPrice(effPrice) !== null ? effPrice : '';
     }
 
     const cat = prod.mapped_category || 'مواد غذائية';
@@ -4390,7 +4399,7 @@ async function fetchRealPriceFromOpenPrices(barcode) {
 
     try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4500);
+        const timer = setTimeout(() => controller.abort(), 3500);
         const res = await fetch(
             `https://prices.openfoodfacts.org/api/v1/prices?product_code=${encodeURIComponent(cleanCode)}&size=10`,
             { signal: controller.signal }
@@ -4402,12 +4411,7 @@ async function fetchRealPriceFromOpenPrices(barcode) {
         }
         const data = await res.json();
         const items = Array.isArray(data?.items) ? data.items : [];
-        const validItems = items.filter(i => Number(i.price) > 0);
-        if (validItems.length === 0) {
-            openPricesCache.set(cleanCode, null);
-            return null;
-        }
-        const madItem = validItems.find(i => String(i.currency || '').toUpperCase() === 'MAD');
+        const madItem = items.find(i => Number(i.price) > 0 && String(i.currency || '').toUpperCase() === 'MAD');
         if (!madItem) {
             openPricesCache.set(cleanCode, null);
             return null;
@@ -4426,7 +4430,7 @@ async function fetchRealPriceFromOpenPrices(barcode) {
 
 async function enrichProductsWithOpenPrices(products) {
     if (!Array.isArray(products) || products.length === 0 || !navigator.onLine) return products;
-    const targets = products.filter(p => p && p.code && !p.price_mad && !appData.prices[p.code]).slice(0, 15);
+    const targets = products.filter(p => p && p.code && hasValidPrice(p.price_mad) === null && hasValidPrice(appData.prices[p.code]) === null).slice(0, 15);
     if (targets.length === 0) return products;
 
     const concurrency = 5;
@@ -4434,9 +4438,9 @@ async function enrichProductsWithOpenPrices(products) {
         const slice = targets.slice(i, i + concurrency);
         await Promise.all(slice.map(async (prod) => {
             const realPrice = await fetchRealPriceFromOpenPrices(prod.code);
-            if (realPrice && realPrice.price > 0) {
-                prod.price_mad = realPrice.price;
-                prod.price_currency = realPrice.currency;
+            if (realPrice && hasValidPrice(realPrice.price) !== null) {
+                prod.price_mad = hasValidPrice(realPrice.price);
+                prod.price_currency = 'MAD';
                 prod.price_date = realPrice.date;
             }
         }));
@@ -4444,7 +4448,7 @@ async function enrichProductsWithOpenPrices(products) {
     return products;
 }
 
-// ==================== ADMIN BULK DOWNLOAD FROM OPEN FOOD FACTS TO SHARED DB ====================
+// ==================== BULK & UNLIMITED DOWNLOAD FROM OPEN FOOD FACTS TO SHARED DB ====================
 let isDownloadingBulk = false;
 let abortBulkFlag = false;
 
@@ -4508,7 +4512,7 @@ async function fetchOFFPageReal(region, pageSize, pageNum) {
         ];
     }
 
-    const data = await fetchJSONFast(urls, 7500);
+    const data = await fetchJSONFast(urls, 8500);
     const rawProds = Array.isArray(data?.products) ? data.products : [];
     const out = [];
 
@@ -4524,14 +4528,49 @@ async function fetchOFFPageReal(region, pageSize, pageNum) {
         if (!norm.code || !hasRealName) continue;
         if (region === 'morocco_strict' && !isStrictlyMoroccanProduct(norm)) continue;
 
-        if (norm.price_currency && norm.price_currency !== 'MAD') {
+        norm.price_currency = 'MAD';
+        if (hasValidPrice(norm.price_mad) === null) {
             norm.price_mad = '';
-            norm.price_currency = 'MAD';
         }
         out.push(norm);
     }
 
     return { items: out, serverCount: data?.count || null, rawCount: rawProds.length };
+}
+
+async function writeProductsBatchToSharedCatalog(itemsList, countAsNew = true) {
+    if (!Array.isArray(itemsList) || itemsList.length === 0) return 0;
+    let savedCount = 0;
+
+    for (const item of itemsList) {
+        if (!item || !item.code) continue;
+        const cleanCode = String(item.code).trim();
+        const key = sanitizeFirebaseKey(cleanCode);
+        const validPrice = hasValidPrice(item.price_mad);
+        const cleanItem = {
+            ...item,
+            code: cleanCode,
+            price_mad: validPrice !== null ? validPrice : '',
+            price_currency: 'MAD',
+            image_url: resolveProductImage(item.image_url, item.imageUrl, cleanCode),
+            imageUrl: item.imageUrl || item.image_url || ''
+        };
+        cleanItem.health_profile = computeHealthProfile(cleanItem);
+
+        upsertSharedProductInMemory(cleanItem, countAsNew);
+        savedCount++;
+
+        if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
+            const payload = {
+                ...cleanItem,
+                autoStored: true,
+                updatedBy: currentUser || 'auto',
+                updatedAt: Date.now()
+            };
+            await fbRTDB.ref('shared_catalog/products/' + key).update(payload).catch(() => {});
+        }
+    }
+    return savedCount;
 }
 
 async function startBulkDownload(unlimited = false) {
@@ -4545,7 +4584,7 @@ async function startBulkDownload(unlimited = false) {
         return;
     }
 
-    const region = document.getElementById('bulk-region')?.value || 'morocco_broad';
+    const region = document.getElementById('bulk-region')?.value || 'all_world';
     const shouldFetchPrices = Boolean(document.getElementById('fetch-prices-during-bulk')?.checked);
     const targetLimit = unlimited ? Infinity : Math.max(1, parseInt(document.getElementById('bulk-limit').value) || 100);
 
@@ -4563,18 +4602,17 @@ async function startBulkDownload(unlimited = false) {
     btnUnlim.disabled = true;
     btnStop.classList.remove('hidden');
     progBox.classList.remove('hidden');
-    progFill.style.width = '4%';
+    progFill.style.width = '5%';
     progPct.textContent = unlimited ? 'مستمر' : '0%';
-    progText.textContent = '⏳ جاري السحب من Open Food Facts وتخزينه في القاعدة المشتركة...';
+    progText.textContent = '⏳ جاري البحث في Open Food Facts وتخزين المنتجات الجديدة في القاعدة المشتركة...';
 
     const seenCodes = new Set(Array.from(sharedCatalogCacheByCode.keys()));
-
     const PAGE_SIZE = 100;
-    let currentPage = 1;
+    let currentPage = autoIngestPage || 1;
     let sessionSaved = 0;
     let emptyPagesInRow = 0;
 
-    while (!abortBulkFlag && sessionSaved < targetLimit && emptyPagesInRow < 8) {
+    while (!abortBulkFlag && sessionSaved < targetLimit && emptyPagesInRow < 15) {
         const { items, serverCount, rawCount } = await fetchOFFPageReal(region, PAGE_SIZE, currentPage);
 
         if (!rawCount) {
@@ -4588,8 +4626,6 @@ async function startBulkDownload(unlimited = false) {
             if (abortBulkFlag || sessionSaved >= targetLimit) break;
             if (seenCodes.has(item.code)) continue;
             seenCodes.add(item.code);
-            item.health_profile = computeHealthProfile(item);
-            item.image_url = resolveProductImage(item.image_url, item.imageUrl, item.code);
             batch.push(item);
             sessionSaved++;
         }
@@ -4599,9 +4635,7 @@ async function startBulkDownload(unlimited = false) {
             if (shouldFetchPrices) {
                 await enrichProductsWithOpenPrices(batch);
             }
-            for (const bItem of batch) {
-                await submitPriceVoteAndPublishProduct(bItem, bItem.price_mad || 1, true, true, true);
-            }
+            await writeProductsBatchToSharedCatalog(batch, true);
             updateDatabaseStats();
         } else {
             emptyPagesInRow++;
@@ -4611,26 +4645,26 @@ async function startBulkDownload(unlimited = false) {
             const pct = Math.min(100, Math.round((sessionSaved / targetLimit) * 100));
             progFill.style.width = pct + '%';
             progPct.textContent = pct + '%';
-            progText.textContent = `⏳ تم تخزين ${sessionSaved.toLocaleString('ar-MA')} من ${targetLimit.toLocaleString('ar-MA')} منتج في القاعدة المشتركة (صفحة ${currentPage})...`;
+            progText.textContent = `⏳ تم تخزين ${sessionSaved.toLocaleString('ar-MA')} من ${targetLimit.toLocaleString('ar-MA')} منتج جديد (صفحة ${currentPage} • المجموع: ${sharedCatalogCacheByCode.size.toLocaleString('ar-MA')})...`;
         } else {
             const approxTotal = serverCount ? Math.max(serverCount, seenCodes.size) : seenCodes.size;
             const pct = serverCount ? Math.min(100, Math.round((seenCodes.size / approxTotal) * 100)) : 50;
             progFill.style.width = pct + '%';
             progPct.textContent = sessionSaved.toLocaleString('ar-MA');
-            progText.textContent = `♾️ تم تخزين ${sessionSaved.toLocaleString('ar-MA')} منتج جديد في القاعدة المشتركة (المجموع: ${sharedCatalogCacheByCode.size.toLocaleString('ar-MA')})...`;
+            progText.textContent = `♾️ تم تخزين ${sessionSaved.toLocaleString('ar-MA')} منتج جديد (صفحة ${currentPage} • إجمالي القاعدة المشتركة: ${sharedCatalogCacheByCode.size.toLocaleString('ar-MA')})...`;
         }
 
-        if (rawCount < PAGE_SIZE && region === 'all_world') break;
         currentPage++;
-        await new Promise(r => setTimeout(r, 120));
+        autoIngestPage = currentPage;
+        await new Promise(r => setTimeout(r, 80));
     }
 
     const totalNow = sharedCatalogCacheByCode.size;
     progFill.style.width = '100%';
     progPct.textContent = '100%';
     progText.textContent = abortBulkFlag
-        ? `⏹ تم الإيقاف وتخزين ${sessionSaved.toLocaleString('ar-MA')} منتج في القاعدة المشتركة (المجموع: ${totalNow.toLocaleString('ar-MA')})`
-        : `✓ اكتمل التحميل: تم تخزين ${sessionSaved.toLocaleString('ar-MA')} منتج في القاعدة المشتركة (المجموع: ${totalNow.toLocaleString('ar-MA')})`;
+        ? `⏹ تم الإيقاف: أُضيف ${sessionSaved.toLocaleString('ar-MA')} منتج جديد (إجمالي القاعدة المشتركة: ${totalNow.toLocaleString('ar-MA')})`
+        : `✓ اكتمل: أُضيف ${sessionSaved.toLocaleString('ar-MA')} منتج جديد إلى القاعدة المشتركة (الإجمالي: ${totalNow.toLocaleString('ar-MA')})`;
 
     isDownloadingBulk = false;
     abortBulkFlag = false;
@@ -4638,90 +4672,624 @@ async function startBulkDownload(unlimited = false) {
     btnUnlim.disabled = false;
     btnStop.classList.add('hidden');
     updateDatabaseStats();
-    showToast(`تم تخزين ${sessionSaved.toLocaleString('ar-MA')} منتج في القاعدة المشتركة ✓`);
+    renderLocalProducts();
+    renderCatalogGrid();
+    showToast(`تم تخزين ${sessionSaved.toLocaleString('ar-MA')} منتج جديد في القاعدة المشتركة ✓`);
 }
 
-// ==================== PURCHASE EXECUTION & AUTO-STORAGE IN SHARED DB ====================
+function purgeNonMoroccanProducts() {
+    if (!currentUserIsAdmin) return showToast('تنظيف المنتجات الأجنبية متاح للأدمن فقط');
+    const allShared = getAllSharedProductsList();
+    const foreignItems = allShared.filter(p => !isStrictlyMoroccanProduct(p));
+    if (foreignItems.length === 0) return showToast('جميع المنتجات الحالية مطابقة للمعايير');
+    if (!confirm(`سيتم حذف ${foreignItems.length} منتج غير مطابق من القاعدة المشتركة. هل تريد المتابعة؟`)) return;
+
+    foreignItems.forEach(item => {
+        removeSharedProductFromMemory(item.code);
+        if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
+            fbRTDB.ref('shared_catalog/products/' + sanitizeFirebaseKey(item.code)).remove().catch(() => {});
+        }
+    });
+    updateDatabaseStats();
+    renderLocalProducts();
+    renderCatalogGrid();
+    showToast(`تم حذف ${foreignItems.length} منتج ✓`);
+}
+
+function updateDatabaseStats() {
+    const total = sharedCatalogCacheByCode.size;
+    const countEl = document.getElementById('db-count');
+    if (countEl) countEl.textContent = total.toLocaleString('ar-MA');
+
+    const newEl = document.getElementById('session-new-count');
+    if (newEl) newEl.textContent = sessionNewProductsCount.toLocaleString('ar-MA');
+
+    const catSub = document.getElementById('catalog-stats-sub');
+    if (catSub) {
+        catSub.textContent = `المنتجات المسجلة: ${total.toLocaleString('ar-MA')} • الجديدة المضافة: ${sessionNewProductsCount.toLocaleString('ar-MA')}`;
+    }
+
+    updateAutoIngestStatusLabel();
+}
+
+function resetLocalListPageAndRender() {
+    localListPageLimit = PAGE_STEP;
+    renderLocalProducts();
+}
+
+function loadMoreLocalProducts() {
+    localListPageLimit += PAGE_STEP;
+    renderLocalProducts();
+}
+
+function renderLocalProducts() {
+    const list = document.getElementById('local-products-list');
+    const loadMoreWrap = document.getElementById('local-load-more-wrap');
+    const filteredCountEl = document.getElementById('local-filtered-count');
+    if (!list) return;
+
+    const filterVal = (document.getElementById('local-db-filter')?.value || '').trim().toLowerCase();
+    const catFilterVal = document.getElementById('local-db-cat-filter')?.value || 'ALL';
+    const items = getAllSharedProductsList();
+
+    const filtered = items.filter(p => {
+        const matchesCat = catFilterVal === 'ALL' || (p.mapped_category || 'مواد غذائية') === catFilterVal;
+        const matchesText = !filterVal || buildSearchableText(p).includes(filterVal);
+        return matchesCat && matchesText;
+    });
+
+    if (filteredCountEl) {
+        filteredCountEl.textContent = `المعروض: ${Math.min(localListPageLimit, filtered.length).toLocaleString('ar-MA')} / ${filtered.length.toLocaleString('ar-MA')}`;
+    }
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:15px;">لا توجد منتجات مطابقة في القاعدة المشتركة.</p>';
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+    }
+
+    const visibleItems = filtered.slice(0, localListPageLimit);
+    list.innerHTML = visibleItems.map(p => {
+        const effPrice = getEffectiveProductPrice(p);
+        const ag = computeDataAgreementStats(p);
+        const safeCode = String(p.code).replace(/'/g, "");
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
+        const thumbHtml = isValidImageSource(displayImg)
+            ? `<img src="${displayImg}" onerror="this.outerHTML='<div class=\\'no-photo-box\\' style=\\'width:42px;height:42px;font-size:0.65rem;\\'>بدون صورة</div>'" style="width:42px; height:42px; object-fit:contain; border-radius:8px; background:#f8fafc; border:1px solid var(--border); flex-shrink:0;">`
+            : `<div class="no-photo-box" style="width:42px; height:42px; font-size:0.65rem;">بدون صورة</div>`;
+        const priceBadge = hasValidPrice(effPrice) !== null
+            ? `<span style="font-weight:800; color:#ea580c; font-size:0.85rem;">${effPrice} ${p.price_currency || 'MAD'}</span>`
+            : `<span style="color:#94a3b8; font-size:0.75rem;">بدون ثمن</span>`;
+
+        return `
+        <div class="tx-item">
+            <div style="display:flex; gap:8px; align-items:center; flex:1; min-width:0;">
+                ${thumbHtml}
+                <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:0.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.product_name}</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);">${p.mapped_category || 'مواد غذائية'} • ${p.code} • 👍 ${ag.yesCount} / 👎 ${ag.noCount}</div>
+                    <div class="tx-actions">
+                        <button class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
+                        <button class="btn btn-primary btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="loadProductToBuy('${safeCode}')">🛒 شراء</button>
+                        ${isFeatureEnabled('allowUserEditDetails') ? `<button class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="openLocalEdit('${safeCode}')">✏️ تعديل</button>` : ''}
+                        <button class="btn btn-danger btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteLocalProduct('${safeCode}')">🗑 حذف</button>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align:left; flex-shrink:0;">
+                ${priceBadge}
+            </div>
+        </div>`;
+    }).join('');
+
+    if (loadMoreWrap) {
+        if (filtered.length > localListPageLimit) {
+            loadMoreWrap.classList.remove('hidden');
+        } else {
+            loadMoreWrap.classList.add('hidden');
+        }
+    }
+}
+
+function openLocalEdit(code) {
+    if (!isFeatureEnabled('allowUserEditDetails')) {
+        return showToast('تعديل المنتجات مغلق من طرف الأدمن حالياً');
+    }
+    const p = getSharedProductByCode(code);
+    if (!p) return;
+    const cat = p.mapped_category || 'مواد غذائية';
+    const hp = computeHealthProfile(p);
+    const rv = hp.rawValues;
+    populateCategorySelect(document.getElementById('edit-prod-category'), cat, false);
+    document.getElementById('edit-prod-code').value = p.code;
+    document.getElementById('edit-prod-name').value = p.product_name || '';
+    const effP = getEffectiveProductPrice(p);
+    document.getElementById('edit-prod-price').value = effP !== '' ? effP : '';
+    document.getElementById('edit-prod-currency').value = p.price_currency || 'MAD';
+    document.getElementById('edit-prod-category').value = cat;
+    document.getElementById('edit-prod-ingredients').value = p.ingredients_text || '';
+    document.getElementById('edit-prod-kcal').value = rv.energyKcal ?? '';
+    document.getElementById('edit-prod-sugars').value = rv.sugars ?? '';
+    document.getElementById('edit-prod-proteins').value = rv.proteins ?? '';
+    document.getElementById('edit-prod-carbs').value = rv.carbs ?? '';
+    document.getElementById('edit-prod-fat').value = rv.fat ?? '';
+    document.getElementById('edit-prod-satfat').value = rv.satFat ?? '';
+    document.getElementById('edit-prod-fiber').value = rv.fiber ?? '';
+    document.getElementById('edit-prod-salt').value = rv.salt ?? '';
+    updateConsensusUI(p, 'edit-consensus-box');
+
+    const card = document.getElementById('local-edit-card');
+    card.classList.remove('hidden');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function closeLocalEditCard() {
+    document.getElementById('local-edit-card').classList.add('hidden');
+    document.getElementById('edit-prod-code').value = '';
+}
+
+async function saveLocalProductEdit() {
+    if (!isFeatureEnabled('allowUserEditDetails')) {
+        return showToast('تعديل المنتجات مغلق من طرف الأدمن حالياً');
+    }
+    const code = document.getElementById('edit-prod-code').value;
+    const newName = document.getElementById('edit-prod-name').value.trim();
+    const rawPrice = document.getElementById('edit-prod-price').value.trim();
+    const curr = document.getElementById('edit-prod-currency').value || 'MAD';
+    const cat = document.getElementById('edit-prod-category').value || 'مواد غذائية';
+    const newIngredients = document.getElementById('edit-prod-ingredients').value.trim();
+
+    if (!newName) return showToast('أدخل اسم المنتج');
+
+    let validPrice = null;
+    if (rawPrice !== '') {
+        validPrice = hasValidPrice(rawPrice);
+        if (validPrice === null) return showToast('أدخل سعراً صحيحاً أو اتركه فارغاً');
+        appData.prices[code] = validPrice;
+    } else {
+        delete appData.prices[code];
+    }
+
+    const existing = getSharedProductByCode(code) || { code };
+    const nextNutr = { ...(existing.nutriments || {}) };
+    const nutrInputs = [
+        ['edit-prod-kcal', 'energy-kcal_100g'],
+        ['edit-prod-sugars', 'sugars_100g'],
+        ['edit-prod-proteins', 'proteins_100g'],
+        ['edit-prod-carbs', 'carbohydrates_100g'],
+        ['edit-prod-fat', 'fat_100g'],
+        ['edit-prod-satfat', 'saturated-fat_100g'],
+        ['edit-prod-fiber', 'fiber_100g'],
+        ['edit-prod-salt', 'salt_100g']
+    ];
+    for (const [id, k] of nutrInputs) {
+        const raw = (document.getElementById(id)?.value || '').trim();
+        if (raw === '') delete nextNutr[k];
+        else {
+            const v = parseFloat(raw.replace(',', '.'));
+            if (Number.isFinite(v) && v >= 0) nextNutr[k] = v;
+        }
+    }
+
+    const updatedProd = {
+        ...existing,
+        product_name: newName,
+        price_mad: validPrice !== null ? validPrice : '',
+        price_currency: curr,
+        mapped_category: cat,
+        nutriments: nextNutr,
+        ingredients_text: newIngredients
+    };
+    updatedProd.health_profile = computeHealthProfile(updatedProd);
+
+    saveUserData();
+    upsertSharedProductInMemory(updatedProd, false);
+    await submitPriceVoteAndPublishProduct(updatedProd, validPrice !== null ? validPrice : '', validPrice !== null, true);
+
+    renderLocalProducts();
+    renderCatalogGrid();
+    closeLocalEditCard();
+    showToast('تم حفظ التعديلات وتحديث القاعدة المشتركة ✓');
+}
+
+async function fetchSingleProductPriceNow() {
+    const code = document.getElementById('edit-prod-code').value;
+    if (!code) return;
+    if (!navigator.onLine) return showToast('يلزم الاتصال بالإنترنت لجلب السعر');
+    showToast('جاري البحث عن السعر الحقيقي...');
+    const real = await fetchRealPriceFromOpenPrices(code);
+    if (real && hasValidPrice(real.price) !== null) {
+        document.getElementById('edit-prod-price').value = hasValidPrice(real.price);
+        document.getElementById('edit-prod-currency').value = 'MAD';
+        showToast(`تم جلب السعر: ${hasValidPrice(real.price)} MAD`);
+    } else {
+        document.getElementById('edit-prod-price').value = '';
+        showToast('لا يوجد سعر حقيقي منشور لهذا المنتج حالياً');
+    }
+}
+
+async function deleteLocalProduct(code) {
+    if (!confirm('حذف هذا المنتج من القاعدة المشتركة؟')) return;
+    removeSharedProductFromMemory(code);
+    delete appData.prices[code];
+    saveUserData();
+    if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
+        await fbRTDB.ref('shared_catalog/products/' + sanitizeFirebaseKey(code)).remove().catch(() => {});
+    }
+    updateDatabaseStats();
+    renderLocalProducts();
+    renderCatalogGrid();
+    showToast('تم حذف المنتج');
+}
+
+// ==================== SHARED CATALOG BROWSER (MARKETPLACE VIEW) ====================
+let selectedCatalogCat = 'ALL';
+let editingCatalogProductCode = null;
+
+function selectCatalogCategory(cat, el) {
+    selectedCatalogCat = cat;
+    catalogListPageLimit = PAGE_STEP;
+    document.querySelectorAll('#catalog-cat-chips .cat-chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    renderCatalogGrid();
+}
+
+function resetCatalogListPageAndRender() {
+    catalogListPageLimit = PAGE_STEP;
+    renderCatalogGrid();
+}
+
+function loadMoreCatalogProducts() {
+    catalogListPageLimit += PAGE_STEP;
+    renderCatalogGrid();
+}
+
+function renderCatalogGrid() {
+    const grid = document.getElementById('catalog-grid');
+    const countLbl = document.getElementById('catalog-count-label');
+    const loadMoreWrap = document.getElementById('catalog-load-more-wrap');
+    if (!grid) return;
+
+    renderCatalogCategoryChips();
+    updateDatabaseStats();
+
+    const searchQ = (document.getElementById('catalog-search-input')?.value || '').trim().toLowerCase();
+    const priceFilter = document.getElementById('catalog-price-filter')?.value || 'ALL';
+
+    const allProducts = getAllSharedProductsList();
+    const filtered = allProducts.filter(p => {
+        const cat = p.mapped_category || 'مواد غذائية';
+        const effP = getEffectiveProductPrice(p);
+        const isPriced = hasValidPrice(effP) !== null;
+
+        if (selectedCatalogCat !== 'ALL' && cat !== selectedCatalogCat) return false;
+        if (priceFilter === 'PRICED' && !isPriced) return false;
+        if (priceFilter === 'UNPRICED' && isPriced) return false;
+
+        if (searchQ) {
+            return buildSearchableText(p).includes(searchQ);
+        }
+        return true;
+    });
+
+    if (countLbl) {
+        countLbl.textContent = `المعروض: ${Math.min(catalogListPageLimit, filtered.length).toLocaleString('ar-MA')} من أصل ${filtered.length.toLocaleString('ar-MA')} منتج`;
+    }
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <div style="grid-column:1/-1; background:#fff; border-radius:14px; padding:24px; text-align:center; color:var(--text-muted); border:1px dashed var(--border);">
+                <div style="font-size:1.5rem; margin-bottom:6px;">🛒</div>
+                <div style="font-weight:700; margin-bottom:4px;">لا توجد منتجات مطابقة في القاعدة المشتركة</div>
+                <div style="font-size:0.78rem;">يمكنك البحث باسم أو باركود آخر أو إضافة منتج جديد من تبويب "شراء / مسح".</div>
+            </div>`;
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+    }
+
+    const visibleItems = filtered.slice(0, catalogListPageLimit);
+    grid.innerHTML = visibleItems.map(p => {
+        const effPrice = getEffectiveProductPrice(p);
+        const validP = hasValidPrice(effPrice);
+        const curr = p.price_currency || 'MAD';
+        const cat = p.mapped_category || 'مواد غذائية';
+        const hp = computeHealthProfile(p);
+        const ag = computeDataAgreementStats(p);
+        const safeCode = String(p.code).replace(/'/g, "");
+        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
+
+        const imgHtml = isValidImageSource(displayImg)
+            ? `<img src="${displayImg}" alt="${p.product_name}" loading="lazy" onerror="this.outerHTML='<div class=\\'market-no-img\\'>بدون صورة</div>'">`
+            : `<div class="market-no-img">بدون صورة</div>`;
+
+        const priceHtml = validP !== null
+            ? `<div class="market-price">${curr} ${validP}</div>`
+            : `<div class="market-price no-price">بدون ثمن مسجل</div>`;
+
+        const healthBadge = hp.showHealthSection
+            ? `<span style="background:${hp.badgeBg}; color:${hp.badgeColor}; padding:2px 6px; border-radius:6px; font-weight:700;">صحة ${hp.score}%</span>`
+            : '';
+
+        const voteBadge = `<span style="color:#047857; font-weight:700;">👍 ${ag.yesCount}</span> <span style="color:#b91c1c; font-weight:700;">👎 ${ag.noCount}</span>`;
+
+        return `
+        <div class="market-card">
+            <div class="market-img-wrap">
+                ${imgHtml}
+                <span class="market-cat-badge">${cat}</span>
+            </div>
+            <div class="market-body">
+                <div>
+                    <div class="market-title" title="${p.product_name}">${p.product_name}</div>
+                    <div class="market-brand">${p.brands || p.code}</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap; margin-top:5px; font-size:0.68rem;">
+                        ${healthBadge}
+                        <span>${voteBadge}</span>
+                    </div>
+                </div>
+                <div>
+                    ${priceHtml}
+                    <div class="market-actions">
+                        <button type="button" class="btn btn-primary" onclick="loadProductToBuy('${safeCode}')">🛒 شراء</button>
+                        <button type="button" class="btn btn-outline" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
+                        ${isFeatureEnabled('allowUserEditDetails') ? `<button type="button" class="btn btn-secondary" onclick="openCatalogEditModal('${safeCode}')">✏️ تعديل</button>` : `<button type="button" class="btn btn-outline" onclick="openProductDetailsModal('${safeCode}')">ℹ️ عرض</button>`}
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+
+    if (loadMoreWrap) {
+        if (filtered.length > catalogListPageLimit) {
+            loadMoreWrap.classList.remove('hidden');
+        } else {
+            loadMoreWrap.classList.add('hidden');
+        }
+    }
+}
+
+function loadProductToBuy(code) {
+    const prod = getSharedProductByCode(code);
+    if (!prod) return showToast('المنتج غير موجود');
+    prod.health_profile = computeHealthProfile(prod);
+    const buyNavBtn = document.querySelectorAll('.nav-item')[1];
+    switchTab('buy', buyNavBtn);
+    document.getElementById('prod-barcode').value = prod.code;
+    displaySelectedProduct(prod, 'من القاعدة المشتركة');
+    showToast('تم تحميل المنتج في صفحة الشراء');
+}
+
+function openCatalogEditModal(code) {
+    if (!isFeatureEnabled('allowUserEditDetails')) {
+        return showToast('تعديل المنتجات مغلق من طرف الأدمن حالياً');
+    }
+    const p = getSharedProductByCode(code);
+    if (!p) return showToast('المنتج غير موجود');
+    editingCatalogProductCode = code;
+
+    const cat = p.mapped_category || 'مواد غذائية';
+    const hp = computeHealthProfile(p);
+    const rv = hp.rawValues;
+    populateCategorySelect(document.getElementById('cat-edit-category'), cat, false);
+
+    document.getElementById('cat-edit-code').value = p.code;
+    document.getElementById('cat-edit-code-badge').textContent = `باركود: ${p.code}`;
+    document.getElementById('cat-edit-name').value = p.product_name || '';
+    document.getElementById('cat-edit-brand').value = p.brands || '';
+    const effP = getEffectiveProductPrice(p);
+    document.getElementById('cat-edit-price').value = effP !== '' ? effP : '';
+    document.getElementById('cat-edit-currency').value = p.price_currency || 'MAD';
+    document.getElementById('cat-edit-category').value = cat;
+    document.getElementById('cat-edit-ingredients').value = p.ingredients_text || '';
+    document.getElementById('cat-edit-kcal').value = rv.energyKcal ?? '';
+    document.getElementById('cat-edit-sugars').value = rv.sugars ?? '';
+    document.getElementById('cat-edit-proteins').value = rv.proteins ?? '';
+    document.getElementById('cat-edit-carbs').value = rv.carbs ?? '';
+    document.getElementById('cat-edit-fat').value = rv.fat ?? '';
+    document.getElementById('cat-edit-satfat').value = rv.satFat ?? '';
+    document.getElementById('cat-edit-fiber').value = rv.fiber ?? '';
+    document.getElementById('cat-edit-salt').value = rv.salt ?? '';
+    updateConsensusUI(p, 'cat-consensus-box');
+
+    const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
+    setImgElementOrNoPhoto(
+        document.getElementById('cat-edit-img'),
+        document.getElementById('cat-edit-no-img'),
+        displayImg
+    );
+
+    document.getElementById('catalog-edit-modal').classList.remove('hidden');
+}
+
+function closeCatalogEditModal() {
+    document.getElementById('catalog-edit-modal').classList.add('hidden');
+    editingCatalogProductCode = null;
+}
+
+async function saveCatalogProductEdit() {
+    if (!isFeatureEnabled('allowUserEditDetails')) {
+        return showToast('تعديل المنتجات مغلق من طرف الأدمن حالياً');
+    }
+    const code = document.getElementById('cat-edit-code').value;
+    const newName = document.getElementById('cat-edit-name').value.trim();
+    const newBrand = document.getElementById('cat-edit-brand').value.trim();
+    const rawPrice = document.getElementById('cat-edit-price').value.trim();
+    const curr = document.getElementById('cat-edit-currency').value || 'MAD';
+    const cat = document.getElementById('cat-edit-category').value || 'مواد غذائية';
+    const newIngredients = document.getElementById('cat-edit-ingredients').value.trim();
+
+    if (!newName) return showToast('أدخل اسم المنتج');
+
+    let validPrice = null;
+    if (rawPrice !== '') {
+        validPrice = hasValidPrice(rawPrice);
+        if (validPrice === null) return showToast('أدخل سعراً صحيحاً أو اتركه فارغاً');
+        appData.prices[code] = validPrice;
+    } else {
+        delete appData.prices[code];
+    }
+
+    const existing = getSharedProductByCode(code) || { code };
+    const nextNutr = { ...(existing.nutriments || {}) };
+    const nutrInputs = [
+        ['cat-edit-kcal', 'energy-kcal_100g'],
+        ['cat-edit-sugars', 'sugars_100g'],
+        ['cat-edit-proteins', 'proteins_100g'],
+        ['cat-edit-carbs', 'carbohydrates_100g'],
+        ['cat-edit-fat', 'fat_100g'],
+        ['cat-edit-satfat', 'saturated-fat_100g'],
+        ['cat-edit-fiber', 'fiber_100g'],
+        ['cat-edit-salt', 'salt_100g']
+    ];
+    for (const [id, k] of nutrInputs) {
+        const raw = (document.getElementById(id)?.value || '').trim();
+        if (raw === '') delete nextNutr[k];
+        else {
+            const v = parseFloat(raw.replace(',', '.'));
+            if (Number.isFinite(v) && v >= 0) nextNutr[k] = v;
+        }
+    }
+
+    const updatedProd = {
+        ...existing,
+        product_name: newName,
+        brands: newBrand,
+        price_mad: validPrice !== null ? validPrice : '',
+        price_currency: curr,
+        mapped_category: cat,
+        nutriments: nextNutr,
+        ingredients_text: newIngredients
+    };
+    updatedProd.health_profile = computeHealthProfile(updatedProd);
+
+    saveUserData();
+    upsertSharedProductInMemory(updatedProd, false);
+    await submitPriceVoteAndPublishProduct(updatedProd, validPrice !== null ? validPrice : '', validPrice !== null, true);
+
+    closeCatalogEditModal();
+    renderCatalogGrid();
+    renderLocalProducts();
+    showToast('تم حفظ التعديلات وتحديث القاعدة المشتركة ✓');
+}
+
+async function fetchCatalogPriceNow() {
+    const code = document.getElementById('cat-edit-code').value;
+    if (!code) return;
+    if (!navigator.onLine) return showToast('يلزم الاتصال بالإنترنت لجلب السعر');
+    showToast('جاري البحث عن السعر الحقيقي...');
+    const real = await fetchRealPriceFromOpenPrices(code);
+    if (real && hasValidPrice(real.price) !== null) {
+        document.getElementById('cat-edit-price').value = hasValidPrice(real.price);
+        document.getElementById('cat-edit-currency').value = 'MAD';
+        showToast(`تم جلب السعر: ${hasValidPrice(real.price)} MAD`);
+    } else {
+        document.getElementById('cat-edit-price').value = '';
+        showToast('لا يوجد سعر حقيقي منشور لهذا المنتج حالياً');
+    }
+}
+
+async function deleteCatalogProduct() {
+    const code = document.getElementById('cat-edit-code').value;
+    if (!code) return;
+    if (!confirm('هل تريد حذف هذا المنتج من القاعدة المشتركة؟')) return;
+    removeSharedProductFromMemory(code);
+    delete appData.prices[code];
+    saveUserData();
+    if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
+        await fbRTDB.ref('shared_catalog/products/' + sanitizeFirebaseKey(code)).remove().catch(() => {});
+    }
+    closeCatalogEditModal();
+    updateDatabaseStats();
+    renderCatalogGrid();
+    renderLocalProducts();
+    showToast('تم حذف المنتج');
+}
+
+// ==================== PURCHASE & TRANSACTIONS ====================
 async function confirmPurchase() {
+    const barcode = document.getElementById('prod-barcode').value.trim();
     const name = document.getElementById('buy-name').value.trim();
-    const price = parseFloat(document.getElementById('buy-price').value);
+    const rawPriceInput = document.getElementById('buy-price').value.trim();
     const qty = parseInt(document.getElementById('buy-qty').value) || 1;
-    const category = document.getElementById('buy-category').value;
-    const tag = document.getElementById('buy-tag').value;
+    const category = document.getElementById('buy-category').value || 'مواد غذائية';
+    const tag = document.getElementById('buy-tag').value || 'تدبير';
     const walletId = document.getElementById('buy-wallet').value;
-    const date = document.getElementById('buy-date').value || new Date().toISOString().slice(0, 10);
-    const rawCodeInput = document.getElementById('prod-barcode').value.trim();
+    const dateVal = document.getElementById('buy-date').value || new Date().toISOString().slice(0, 10);
 
     if (!name) return showToast('أدخل اسم المنتج أو الخدمة');
-    if (!price || price <= 0) return showToast('أدخل ثمناً صحيحاً');
+    if (qty <= 0) return showToast('أدخل كمية صحيحة');
 
     const wallet = appData.wallets.find(w => w.id === walletId);
     if (!wallet) return showToast('اختر محفظة');
 
-    const totalCost = Number((price * qty).toFixed(2));
-    if (wallet.balance < totalCost) {
-        return showToast(`رصيد "${wallet.name}" (${Number(wallet.balance).toFixed(2)} د.م) غير كافٍ لإتمام الشراء (${totalCost.toFixed(2)} د.م)`);
+    let unitPrice = 0;
+    if (rawPriceInput !== '') {
+        const parsed = parseValidAmount(rawPriceInput);
+        if (parsed === null || parsed < 0) return showToast('أدخل ثمناً صحيحاً أو اتركه فارغاً');
+        unitPrice = parsed;
     }
 
-    let prodCode = rawCodeInput || (currentSelectedProduct && currentSelectedProduct.code) || '';
-    if (!prodCode) {
-        const allShared = getAllSharedProductsList();
-        const matched = allShared.find(p =>
-            String(p.product_name || '').trim().toLowerCase() === name.toLowerCase() &&
-            String(p.mapped_category || '').trim() === category
-        );
-        prodCode = matched ? matched.code : ('ITEM_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+    const totalCost = Number((unitPrice * qty).toFixed(2));
+    if (totalCost > 0 && wallet.balance < totalCost) {
+        return showToast(`رصيد "${wallet.name}" (${Number(wallet.balance).toFixed(2)} د.م) غير كافٍ لإتمام العملية (${totalCost.toFixed(2)} د.م)`);
     }
 
+    const prodCode = barcode || ('MANUAL_' + Date.now());
     const existingShared = getSharedProductByCode(prodCode);
-    const baseProd = (currentSelectedProduct && currentSelectedProduct.code === prodCode)
-        ? { ...existingShared, ...currentSelectedProduct }
-        : (existingShared ? { ...existingShared } : { code: prodCode });
+    const shouldSaveCapturedImg = Boolean(
+        buyCapturedPhotoDataUrl &&
+        isValidImageSource(buyCapturedPhotoDataUrl) &&
+        isFeatureEnabled('allowPhotoUpload') &&
+        currentImagePolicy.autoSavePurchaseImage !== false
+    );
+    const chosenImage = shouldSaveCapturedImg
+        ? buyCapturedPhotoDataUrl
+        : resolveProductImage(
+            currentSelectedProduct?.image_url,
+            currentSelectedProduct?.imageUrl || existingShared?.imageUrl,
+            prodCode
+        );
 
-    const offImgCandidate = baseProd.image_url || '';
-    const loadedImgCandidate = baseProd.imageUrl || '';
-    let finalImg = resolveProductImage(offImgCandidate, loadedImgCandidate, prodCode);
-
-    let savedNewImage = false;
-    if (!finalImg && buyCapturedPhotoDataUrl && isValidImageSource(buyCapturedPhotoDataUrl) && currentImagePolicy.autoSavePurchaseImage !== false) {
-        finalImg = buyCapturedPhotoDataUrl;
-        savedNewImage = true;
-    }
-
-    const prodRecord = {
-        ...baseProd,
+    const prodObj = {
+        ...(existingShared || {}),
+        ...(currentSelectedProduct || {}),
         code: prodCode,
         product_name: name,
         mapped_category: category,
-        price_mad: price,
+        price_mad: unitPrice > 0 ? unitPrice : '',
         price_currency: 'MAD',
-        countries: baseProd.countries || 'المغرب',
-        image_url: finalImg || '',
-        imageUrl: savedNewImage ? finalImg : (baseProd.imageUrl || '')
+        image_url: chosenImage,
+        imageUrl: shouldSaveCapturedImg ? buyCapturedPhotoDataUrl : (existingShared?.imageUrl || currentSelectedProduct?.imageUrl || ''),
+        countries: (currentSelectedProduct && currentSelectedProduct.countries) || existingShared?.countries || 'المغرب'
     };
-    prodRecord.health_profile = computeHealthProfile(prodRecord);
+    prodObj.health_profile = computeHealthProfile(prodObj);
+
+    if (unitPrice > 0) {
+        appData.prices[prodCode] = unitPrice;
+    }
 
     wallet.balance = Number((Number(wallet.balance) - totalCost).toFixed(2));
-    appData.prices[prodCode] = price;
 
     const tx = {
-        id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        id: 'tx_' + Date.now(),
         code: prodCode,
         name,
-        price,
+        price: unitPrice,
         qty,
         total: totalCost,
         category,
         tag,
-        walletId,
+        walletId: wallet.id,
         walletName: wallet.name,
-        date
+        date: dateVal,
+        imageUrl: chosenImage
     };
-    appData.transactions.unshift(tx);
 
+    appData.transactions.unshift(tx);
     saveUserData();
-    upsertSharedProductInMemory(prodRecord, true);
-    await submitPriceVoteAndPublishProduct(prodRecord, price, true, true, true);
+
+    upsertSharedProductInMemory(prodObj, false);
+    await submitPriceVoteAndPublishProduct(prodObj, unitPrice > 0 ? unitPrice : '', unitPrice > 0, true, false, dateVal);
 
     renderWallets();
     renderRecentTransactions();
@@ -4733,51 +5301,63 @@ async function confirmPurchase() {
     document.getElementById('buy-qty').value = '1';
     document.getElementById('prod-preview-box').classList.add('hidden');
     document.getElementById('health-nutrition-box').classList.add('hidden');
-    document.getElementById('buy-consensus-box').classList.add('hidden');
     document.getElementById('off-full-details').classList.add('hidden');
+    document.getElementById('buy-consensus-box').classList.add('hidden');
     clearBuyCapturedPhoto();
-    document.getElementById('buy-capture-photo-box')?.classList.add('hidden');
     currentSelectedProduct = null;
+    buyHealthDetailsExpanded = false;
 
-    showToast(savedNewImage
-        ? `تم الشراء (${totalCost.toFixed(2)} د.م) وحفظ الصورة والبيانات تلقائياً في القاعدة المشتركة ✓`
-        : `تم الشراء (${totalCost.toFixed(2)} د.م) وتحديث القاعدة المشتركة تلقائياً ✓`);
+    showToast(totalCost > 0
+        ? `تم تسجيل الشراء (${totalCost.toFixed(2)} د.م) وتحديث القاعدة المشتركة ✓`
+        : 'تم تسجيل العملية وتحديث القاعدة المشتركة ✓');
 }
 
-// ==================== EDIT & DELETE TRANSACTIONS + AUTO SHARED DB SYNC ====================
-function canUserModifyTx(tx) {
-    if (isFeatureEnabled('allowEditDeleteTx')) return true;
-    return false;
+function renderRecentTransactions() {
+    const list = document.getElementById('recent-tx-list');
+    if (!list) return;
+    if (!appData.transactions || appData.transactions.length === 0) {
+        list.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:15px;">لا توجد عمليات مسجلة بعد.</p>';
+        return;
+    }
+    const canEditDel = isFeatureEnabled('allowEditDeleteTx');
+    list.innerHTML = appData.transactions.slice(0, 8).map(tx => {
+        const safeId = String(tx.id).replace(/'/g, "");
+        return `
+        <div class="tx-item">
+            <div>
+                <div style="font-weight:700; font-size:0.9rem;">${tx.name} <span style="font-size:0.75rem; color:var(--text-muted);">×${tx.qty}</span></div>
+                <div style="font-size:0.75rem; color:var(--text-muted);">${tx.category || 'مواد غذائية'} • ${tx.walletName || ''} • ${tx.date}</div>
+                <div class="tx-actions">
+                    ${canEditDel ? `<button class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="openEditTransactionModal('${safeId}')">✏️ تعديل</button>` : ''}
+                    ${canEditDel ? `<button class="btn btn-danger btn-sm" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTransaction('${safeId}')">🗑 حذف</button>` : ''}
+                </div>
+            </div>
+            <div style="text-align:left;">
+                <div style="font-weight:800; color:var(--danger);">${Number(tx.total).toFixed(2)} د.م</div>
+                <span class="badge ${getTagBadgeClass(tx.tag)}">${tx.tag}</span>
+            </div>
+        </div>`;
+    }).join('');
 }
 
-function openEditTxModal(txId) {
+function openEditTransactionModal(txId) {
     if (!isFeatureEnabled('allowEditDeleteTx')) {
-        return showToast('تعديل وحذف العمليات مغلق من طرف الأدمن حالياً');
+        return showToast('تعديل العمليات مغلق من طرف الأدمن حالياً');
     }
     const tx = appData.transactions.find(t => t.id === txId);
     if (!tx) return showToast('العملية غير موجودة');
 
-    switchTab('home', document.querySelectorAll('.nav-item')[0]);
+    populateCategorySelect(document.getElementById('edit-tx-category'), tx.category || 'مواد غذائية', false);
+    const tagSel = document.getElementById('edit-tx-tag');
+    const allTags = Array.from(new Set(['تدبير', 'تبذير', ...(appData.tags || [])]));
+    tagSel.innerHTML = allTags.map(t => `<option value="${t}">${t}</option>`).join('');
 
     document.getElementById('edit-tx-id').value = tx.id;
     document.getElementById('edit-tx-name').value = tx.name;
     document.getElementById('edit-tx-price').value = Number(tx.price).toFixed(2);
     document.getElementById('edit-tx-qty').value = tx.qty || 1;
-
-    populateCategorySelect(document.getElementById('edit-tx-category'), tx.category || 'مواد غذائية', false);
     document.getElementById('edit-tx-category').value = tx.category || 'مواد غذائية';
-
-    const tagSel = document.getElementById('edit-tx-tag');
-    tagSel.innerHTML = '';
-    const allTags = Array.from(new Set(['تدبير', 'تبذير', ...(appData.tags || [])]));
-    allTags.forEach(t => {
-        const opt = document.createElement('option');
-        opt.value = t;
-        opt.textContent = t;
-        tagSel.appendChild(opt);
-    });
-    tagSel.value = tx.tag || 'تدبير';
-
+    document.getElementById('edit-tx-tag').value = tx.tag || 'تدبير';
     document.getElementById('edit-tx-date').value = tx.date || new Date().toISOString().slice(0, 10);
 
     const card = document.getElementById('edit-tx-card');
@@ -4799,67 +5379,68 @@ async function saveTransactionEdit() {
     if (!tx) return showToast('العملية غير موجودة');
 
     const newName = document.getElementById('edit-tx-name').value.trim();
-    const newPrice = parseFloat(document.getElementById('edit-tx-price').value);
-    const newQty = Math.max(1, parseInt(document.getElementById('edit-tx-qty').value) || 1);
-    const newCategory = document.getElementById('edit-tx-category').value;
-    const newTag = document.getElementById('edit-tx-tag').value;
+    const newPrice = parseValidAmount(document.getElementById('edit-tx-price').value);
+    const newQty = parseInt(document.getElementById('edit-tx-qty').value) || 1;
+    const newCat = document.getElementById('edit-tx-category').value || 'مواد غذائية';
+    const newTag = document.getElementById('edit-tx-tag').value || 'تدبير';
     const newDate = document.getElementById('edit-tx-date').value || tx.date;
 
     if (!newName) return showToast('أدخل اسم المنتج أو الخدمة');
-    if (!newPrice || newPrice <= 0) return showToast('أدخل ثمناً صحيحاً');
+    if (newPrice === null || newPrice < 0) return showToast('أدخل ثمناً صحيحاً');
+    if (newQty <= 0) return showToast('أدخل كمية صحيحة');
 
     const newTotal = Number((newPrice * newQty).toFixed(2));
     const oldTotal = Number(tx.total || 0);
     const diff = Number((newTotal - oldTotal).toFixed(2));
 
-    const wallet = appData.wallets.find(w => w.id === tx.walletId);
+    const wallet = appData.wallets.find(w => w.id === tx.walletId) || appData.wallets[0];
     if (wallet && diff > 0 && wallet.balance < diff) {
-        return showToast(`رصيد "${wallet.name}" (${Number(wallet.balance).toFixed(2)} د.م) غير كافٍ لزيادة المبلغ (${diff.toFixed(2)} د.م)`);
+        return showToast(`رصيد المحفظة غير كافٍ لزيادة المصروف بمقدار ${diff.toFixed(2)} د.م`);
     }
 
     if (wallet) {
         wallet.balance = Number((Number(wallet.balance) - diff).toFixed(2));
     }
 
-    const prodCode = tx.code || ('ITEM_' + tx.id);
-    tx.code = prodCode;
     tx.name = newName;
     tx.price = newPrice;
     tx.qty = newQty;
     tx.total = newTotal;
-    tx.category = newCategory;
+    tx.category = newCat;
     tx.tag = newTag;
     tx.date = newDate;
 
-    appData.prices[prodCode] = newPrice;
+    const prodCode = tx.code || ('MANUAL_' + tx.id);
+    if (newPrice > 0) {
+        appData.prices[prodCode] = newPrice;
+    }
+
     saveUserData();
 
-    const existingProd = getSharedProductByCode(prodCode) || {};
-    const sharedProd = {
+    const existingProd = getSharedProductByCode(prodCode) || { code: prodCode };
+    const updatedProd = {
         ...existingProd,
         code: prodCode,
         product_name: newName,
-        mapped_category: newCategory,
-        price_mad: newPrice,
+        mapped_category: newCat,
+        price_mad: newPrice > 0 ? newPrice : '',
         price_currency: 'MAD',
+        image_url: resolveProductImage(tx.imageUrl || existingProd.image_url, existingProd.imageUrl, prodCode),
         countries: existingProd.countries || 'المغرب'
     };
-    sharedProd.image_url = resolveProductImage(sharedProd.image_url, sharedProd.imageUrl, prodCode);
-    sharedProd.health_profile = computeHealthProfile(sharedProd);
-    upsertSharedProductInMemory(sharedProd, false);
-    await submitPriceVoteAndPublishProduct(sharedProd, newPrice, true, true, false);
+    updatedProd.health_profile = computeHealthProfile(updatedProd);
+    upsertSharedProductInMemory(updatedProd, false);
+    await submitPriceVoteAndPublishProduct(updatedProd, newPrice > 0 ? newPrice : '', newPrice > 0, true, false, newDate);
 
     renderWallets();
     renderRecentTransactions();
-    updateDatabaseStats();
-    if (!document.getElementById('tab-reports').classList.contains('hidden')) {
+    renderLocalProducts();
+    renderCatalogGrid();
+    if (!document.getElementById('tab-reports')?.classList.contains('hidden')) {
         renderReports();
     }
-    if (!document.getElementById('tab-catalog').classList.contains('hidden')) {
-        renderCatalogGrid();
-    }
     closeEditTxModal();
-    showToast('تم تعديل العملية وتخزينها تلقائياً في القاعدة المشتركة ✓');
+    showToast('تم تعديل العملية وحفظها تلقائياً في القاعدة المشتركة ✓');
 }
 
 function deleteTransaction(txId) {
@@ -4868,598 +5449,78 @@ function deleteTransaction(txId) {
     }
     const idx = appData.transactions.findIndex(t => t.id === txId);
     if (idx === -1) return;
-
     const tx = appData.transactions[idx];
-    if (!confirm(`هل تريد حذف عملية "${tx.name}" (${Number(tx.total).toFixed(2)} د.م) وإرجاع المبلغ إلى المحفظة؟`)) return;
+    if (!confirm(`حذف عملية "${tx.name}" (${Number(tx.total).toFixed(2)} د.م) وإرجاع المبلغ للمحفظة؟`)) return;
 
     const wallet = appData.wallets.find(w => w.id === tx.walletId);
     if (wallet) {
-        wallet.balance = Number((Number(wallet.balance) + Number(tx.total || 0)).toFixed(2));
+        wallet.balance = Number((Number(wallet.balance) + Number(tx.total)).toFixed(2));
     }
 
     appData.transactions.splice(idx, 1);
     saveUserData();
     renderWallets();
     renderRecentTransactions();
-    if (!document.getElementById('tab-reports').classList.contains('hidden')) {
+    if (!document.getElementById('tab-reports')?.classList.contains('hidden')) {
         renderReports();
     }
-    showToast('تم حذف العملية وإرجاع المبلغ للمحفظة');
+    showToast('تم حذف العملية وإرجاع الرصيد');
 }
 
-function renderRecentTransactions() {
-    const list = document.getElementById('recent-tx-list');
-    const canModify = canUserModifyTx();
-    if (appData.transactions.length === 0) {
-        list.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center;">لا توجد مصاريف مسجلة بعد.</p>';
-        return;
-    }
-    list.innerHTML = appData.transactions.slice(0, 8).map(tx => {
-        const badgeClass = tx.tag === 'تدبير' ? 'badge-tadbir' : (tx.tag === 'تبذير' ? 'badge-tabdir' : 'badge-other');
-        const safeTxId = String(tx.id).replace(/'/g, "");
-        return `
-        <div class="tx-item">
-            <div>
-                <div style="font-weight:700; font-size:0.9rem;">${tx.name} <span style="font-size:0.75rem; color:var(--text-muted);">x${tx.qty}</span></div>
-                <div style="font-size:0.75rem; color:var(--text-muted);">${tx.category} • ${tx.walletName || ''} • ${tx.date}</div>
-                <div class="tx-actions">
-                    <span class="badge ${badgeClass}">${tx.tag}</span>
-                    ${canModify ? `
-                        <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="openEditTxModal('${safeTxId}')">✏️ تعديل</button>
-                        <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteTransaction('${safeTxId}')">🗑 حذف</button>
-                    ` : ''}
-                </div>
-            </div>
-            <div style="font-weight:800; color:var(--danger); font-size:0.95rem; white-space:nowrap;">-${Number(tx.total).toFixed(2)} د.م</div>
-        </div>`;
-    }).join('');
+// ==================== TAGS & REPORTS ====================
+function getTagBadgeClass(tag) {
+    if (tag === 'تدبير') return 'badge-tadbir';
+    if (tag === 'تبذير') return 'badge-tabdir';
+    return 'badge-other';
 }
 
-// ==================== SHARED DATABASE MANAGEMENT & EDITING ====================
-function updateDatabaseStats() {
-    const count = sharedCatalogCacheByCode.size;
-    const dbCountEl = document.getElementById('db-count');
-    const newCountEl = document.getElementById('session-new-count');
-    if (dbCountEl) dbCountEl.textContent = count.toLocaleString('ar-MA');
-    if (newCountEl) newCountEl.textContent = sessionNewProductsCount.toLocaleString('ar-MA');
+function renderTagsSettings() {
+    const tagSelect = document.getElementById('buy-tag');
+    const listDiv = document.getElementById('custom-tags-list');
+    tagSelect.innerHTML = '';
+    listDiv.innerHTML = '';
 
-    const catSub = document.getElementById('catalog-stats-sub');
-    if (catSub) {
-        catSub.textContent = `المنتجات المسجلة: ${count.toLocaleString('ar-MA')} • الجديدة المضافة: ${sessionNewProductsCount.toLocaleString('ar-MA')}`;
-    }
-    updateAutoIngestStatusLabel();
-}
+    const allTags = Array.from(new Set(['تدبير', 'تبذير', ...(appData.tags || [])]));
+    allTags.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        tagSelect.appendChild(opt);
 
-function resetLocalListPageAndRender() {
-    localListPageLimit = PAGE_STEP;
-    renderLocalProducts();
-}
-
-function loadMoreLocalProducts() {
-    localListPageLimit += PAGE_STEP;
-    renderLocalProducts();
-}
-
-function renderLocalProducts() {
-    const filter = (document.getElementById('local-db-filter')?.value || '').toLowerCase().trim();
-    const catFilter = document.getElementById('local-db-cat-filter')?.value || 'ALL';
-    const list = document.getElementById('local-products-list');
-    const loadMoreWrap = document.getElementById('local-load-more-wrap');
-    const countLabel = document.getElementById('local-filtered-count');
-    if (!list) return;
-
-    const allShared = getAllSharedProductsList();
-    const filtered = allShared.filter(p => {
-        const matchesText = !filter || buildSearchableText(p).includes(filter);
-        const matchesCat = catFilter === 'ALL' || (p.mapped_category || 'مواد غذائية') === catFilter;
-        return matchesText && matchesCat;
+        const chip = document.createElement('span');
+        chip.className = 'badge ' + getTagBadgeClass(t);
+        chip.style.padding = '6px 12px';
+        chip.style.fontSize = '0.85rem';
+        chip.innerHTML = `${t} ${(!['تدبير', 'تبذير'].includes(t)) ? `<button onclick="removeCustomTag('${t}')" style="background:none;border:none;color:inherit;font-weight:bold;margin-right:4px;cursor:pointer;">×</button>` : ''}`;
+        listDiv.appendChild(chip);
     });
-
-    if (countLabel) {
-        countLabel.textContent = `${filtered.length.toLocaleString('ar-MA')} منتج`;
-    }
-
-    if (filtered.length === 0) {
-        list.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:12px;">لا توجد منتجات مطابقة في القاعدة المشتركة.</p>';
-        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
-        return;
-    }
-
-    const visibleItems = filtered.slice(0, localListPageLimit);
-    const canEditDetails = isFeatureEnabled('allowUserEditDetails');
-
-    list.innerHTML = visibleItems.map(p => {
-        const effPrice = getEffectiveProductPrice(p);
-        const curr = p.price_currency || 'MAD';
-        const safeCode = String(p.code).replace(/'/g, "");
-        const hp = computeHealthProfile(p);
-        const ag = computeDataAgreementStats(p);
-        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
-        const healthBadge = hp.showHealthSection
-            ? `<span class="badge" style="background:${hp.badgeBg}; color:${hp.badgeColor};">صحة ${hp.score}%</span>`
-            : '';
-        const imgHtml = isValidImageSource(displayImg)
-            ? `<img src="${displayImg}" onerror="this.outerHTML='<div class=\\'no-photo-box\\' style=\\'width:44px;height:44px;font-size:0.65rem;\\'>بدون صورة</div>'" style="width:44px; height:44px; object-fit:contain; border-radius:6px; background:#fff; border:1px solid #e2e8f0; flex-shrink:0;">`
-            : `<div class="no-photo-box" style="width:44px; height:44px; font-size:0.65rem;">بدون صورة</div>`;
-
-        return `
-        <div class="tx-item" style="align-items:flex-start;">
-            <div style="display:flex; gap:8px; align-items:flex-start; flex:1; min-width:0;">
-                ${imgHtml}
-                <div style="min-width:0;">
-                    <div style="font-weight:700; font-size:0.88rem;">${p.product_name}</div>
-                    <div style="font-size:0.72rem; color:var(--text-muted);">${p.code} • ${p.mapped_category || 'مواد غذائية'} ${p.brands ? '• ' + p.brands : ''}</div>
-                    <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-                        <span class="badge badge-other">${effPrice ? effPrice + ' ' + curr : 'بدون سعر'}</span>
-                        ${healthBadge}
-                        <span class="badge badge-tadbir">👍 ${ag.yesCount} • 👎 ${ag.noCount}</span>
-                    </div>
-                </div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
-                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
-                ${canEditDetails ? `<button type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="openLocalProductEditor('${safeCode}')">✏️ تعديل</button>` : ''}
-                <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="deleteLocalProduct('${safeCode}')">🗑 حذف</button>
-            </div>
-        </div>`;
-    }).join('');
-
-    if (loadMoreWrap) {
-        if (filtered.length > visibleItems.length) {
-            loadMoreWrap.classList.remove('hidden');
-        } else {
-            loadMoreWrap.classList.add('hidden');
-        }
-    }
 }
 
-function openLocalProductEditor(code) {
-    if (!isFeatureEnabled('allowUserEditDetails')) {
-        return showToast('تعديل بيانات المنتجات مغلق من طرف الأدمن حالياً');
+function addCustomTag() {
+    if (!isFeatureEnabled('allowCustomTags')) {
+        return showToast('إضافة كلمات التصنيف الجديدة مغلقة من طرف الأدمن حالياً');
     }
-    const prod = getSharedProductByCode(code);
-    if (!prod) return showToast('المنتج غير موجود في القاعدة المشتركة');
-
-    const cat = prod.mapped_category || 'مواد غذائية';
-    const hp = computeHealthProfile(prod);
-    const rv = hp.rawValues;
-    populateCategorySelect(document.getElementById('edit-prod-category'), cat, false);
-
-    document.getElementById('edit-prod-code').value = prod.code;
-    document.getElementById('edit-prod-name').value = prod.product_name || '';
-    const effP = getEffectiveProductPrice(prod);
-    document.getElementById('edit-prod-price').value = effP !== '' ? effP : '';
-    document.getElementById('edit-prod-currency').value = prod.price_currency || 'MAD';
-    document.getElementById('edit-prod-category').value = cat;
-    document.getElementById('edit-prod-ingredients').value = prod.ingredients_text || '';
-    document.getElementById('edit-prod-kcal').value = rv.energyKcal ?? '';
-    document.getElementById('edit-prod-sugars').value = rv.sugars ?? '';
-    document.getElementById('edit-prod-proteins').value = rv.proteins ?? '';
-    document.getElementById('edit-prod-carbs').value = rv.carbs ?? '';
-    document.getElementById('edit-prod-fat').value = rv.fat ?? '';
-    document.getElementById('edit-prod-satfat').value = rv.satFat ?? '';
-    document.getElementById('edit-prod-fiber').value = rv.fiber ?? '';
-    document.getElementById('edit-prod-salt').value = rv.salt ?? '';
-
-    updateConsensusUI(prod, 'edit-consensus-box');
-
-    const card = document.getElementById('local-edit-card');
-    card.classList.remove('hidden');
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function closeLocalEditCard() {
-    document.getElementById('local-edit-card').classList.add('hidden');
-    document.getElementById('edit-prod-code').value = '';
-    document.getElementById('edit-consensus-box').classList.add('hidden');
-}
-
-async function saveLocalProductEdit() {
-    if (!isFeatureEnabled('allowUserEditDetails')) {
-        return showToast('تعديل بيانات المنتجات مغلق من طرف الأدمن حالياً');
-    }
-    const code = document.getElementById('edit-prod-code').value;
-    const prod = getSharedProductByCode(code);
-    if (!prod) return;
-
-    const newName = document.getElementById('edit-prod-name').value.trim();
-    const rawPrice = document.getElementById('edit-prod-price').value.trim();
-    const newCurrency = document.getElementById('edit-prod-currency').value || 'MAD';
-    const newCat = document.getElementById('edit-prod-category').value || 'مواد غذائية';
-    const newIngredients = document.getElementById('edit-prod-ingredients').value.trim();
-
-    if (!newName) return showToast('أدخل اسم المنتج');
-
-    let validPrice = null;
-    if (rawPrice !== '') {
-        validPrice = hasValidPrice(rawPrice);
-        if (validPrice === null) return showToast('أدخل سعراً صحيحاً أكبر من 0');
-        appData.prices[code] = validPrice;
+    const inp = document.getElementById('new-custom-tag');
+    const val = inp.value.trim();
+    if (!val) return showToast('أدخل كلمة التصنيف');
+    if (!appData.tags.includes(val)) {
+        appData.tags.push(val);
+        saveUserData();
+        renderTagsSettings();
+        inp.value = '';
+        showToast('تمت إضافة التصنيف بنجاح');
     } else {
-        delete appData.prices[code];
+        showToast('التصنيف موجود مسبقاً');
     }
+}
 
-    const nextNutr = { ...(prod.nutriments || {}) };
-    const nutrMap = [
-        ['edit-prod-kcal', 'energy-kcal_100g'],
-        ['edit-prod-sugars', 'sugars_100g'],
-        ['edit-prod-proteins', 'proteins_100g'],
-        ['edit-prod-carbs', 'carbohydrates_100g'],
-        ['edit-prod-fat', 'fat_100g'],
-        ['edit-prod-satfat', 'saturated-fat_100g'],
-        ['edit-prod-fiber', 'fiber_100g'],
-        ['edit-prod-salt', 'salt_100g']
-    ];
-    for (const [id, key] of nutrMap) {
-        const raw = (document.getElementById(id)?.value || '').trim();
-        if (raw === '') delete nextNutr[key];
-        else {
-            const v = parseFloat(raw.replace(',', '.'));
-            if (Number.isFinite(v) && v >= 0) nextNutr[key] = v;
-        }
-    }
-
-    const priceForShared = validPrice !== null
-        ? validPrice
-        : (hasValidPrice(prod.monthly_prevailing_price) || hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad) || 1);
-
-    const updatedProd = {
-        ...prod,
-        product_name: newName,
-        price_mad: validPrice !== null ? validPrice : (prod.price_mad || priceForShared),
-        price_currency: newCurrency,
-        mapped_category: newCat,
-        ingredients_text: newIngredients,
-        nutriments: nextNutr
-    };
-    updatedProd.image_url = resolveProductImage(updatedProd.image_url, updatedProd.imageUrl, code);
-    updatedProd.health_profile = computeHealthProfile(updatedProd);
-
+function removeCustomTag(t) {
+    appData.tags = appData.tags.filter(x => x !== t);
     saveUserData();
-    upsertSharedProductInMemory(updatedProd, false);
-    await submitPriceVoteAndPublishProduct(updatedProd, priceForShared, false, true);
-
-    const refreshed = getSharedProductByCode(code) || updatedProd;
-    renderLocalProducts();
-    renderCatalogGrid();
-    closeLocalEditCard();
-    if (currentSelectedProduct && currentSelectedProduct.code === code) {
-        displaySelectedProduct(refreshed, 'تم التحديث في القاعدة المشتركة');
-    }
-    showToast('تم حفظ التعديلات وتحديث القاعدة المشتركة (تُعتمد نسخة الأغلبية تلقائياً) ✓');
+    renderTagsSettings();
+    showToast('تم حذف التصنيف');
 }
 
-async function fetchSingleProductPriceNow() {
-    const code = document.getElementById('edit-prod-code').value;
-    if (!code) return;
-    if (!navigator.onLine) return showToast('يلزم الاتصال بالإنترنت لجلب السعر');
-
-    showToast('جاري البحث عن سعر للمنتج...');
-    const realPrice = await fetchRealPriceFromOpenPrices(code);
-    if (realPrice && realPrice.price > 0) {
-        document.getElementById('edit-prod-price').value = realPrice.price;
-        document.getElementById('edit-prod-currency').value = 'MAD';
-        showToast(`تم العثور على سعر: ${realPrice.price} MAD ✓`);
-        return;
-    }
-
-    const prod = getSharedProductByCode(code);
-    const fetched = await fetchProductFromOFF(code, null, prod?.mapped_category || null, true, false);
-    if (fetched && fetched.price_mad) {
-        document.getElementById('edit-prod-price').value = fetched.price_mad;
-        showToast(`تم العثور على سعر: ${fetched.price_mad} MAD ✓`);
-    } else {
-        showToast('لا يوجد سعر منشور لهذا المنتج بعد؛ يمكنك إدخاله يدوياً');
-    }
-}
-
-async function deleteLocalProduct(code) {
-    const prod = getSharedProductByCode(code);
-    if (!prod) return;
-    if (!confirm(`هل تريد حذف "${prod.product_name}" (${code}) من القاعدة المشتركة؟`)) return;
-
-    removeSharedProductFromMemory(code);
-    delete appData.prices[code];
-    saveUserData();
-    await deleteSharedProductEverywhere(code);
-
-    updateDatabaseStats();
-    renderLocalProducts();
-    renderCatalogGrid();
-    showToast('تم حذف المنتج من القاعدة المشتركة');
-}
-
-// ==================== SHARED CATALOG BROWSER ====================
-let selectedCatalogCat = 'ALL';
-
-function selectCatalogCategory(catKey, el) {
-    selectedCatalogCat = catKey;
-    catalogListPageLimit = PAGE_STEP;
-    document.querySelectorAll('#catalog-cat-chips .cat-chip').forEach(c => c.classList.remove('active'));
-    if (el) el.classList.add('active');
-    renderCatalogGrid();
-}
-
-function resetCatalogListPageAndRender() {
-    catalogListPageLimit = PAGE_STEP;
-    renderCatalogGrid();
-}
-
-function loadMoreCatalogProducts() {
-    catalogListPageLimit += PAGE_STEP;
-    renderCatalogGrid();
-}
-
-function renderCatalogGrid() {
-    const grid = document.getElementById('catalog-grid');
-    const countLabel = document.getElementById('catalog-count-label');
-    const loadMoreWrap = document.getElementById('catalog-load-more-wrap');
-    if (!grid) return;
-
-    const search = (document.getElementById('catalog-search-input')?.value || '').toLowerCase().trim();
-    const priceFilter = document.getElementById('catalog-price-filter')?.value || 'ALL';
-
-    const allShared = getAllSharedProductsList();
-    const filtered = allShared.filter(p => {
-        const pCat = p.mapped_category || 'مواد غذائية';
-        if (selectedCatalogCat !== 'ALL' && pCat !== selectedCatalogCat) return false;
-        const effPrice = getEffectiveProductPrice(p);
-        const hasP = hasValidPrice(effPrice) !== null;
-        if (priceFilter === 'PRICED' && !hasP) return false;
-        if (priceFilter === 'UNPRICED' && hasP) return false;
-        if (search && !buildSearchableText(p).includes(search)) return false;
-        return true;
-    });
-
-    if (countLabel) {
-        countLabel.textContent = `${filtered.length.toLocaleString('ar-MA')} منتج متوفر`;
-    }
-
-    if (filtered.length === 0) {
-        grid.innerHTML = `
-            <div style="grid-column:1/-1; text-align:center; padding:30px 15px; background:#fff; border-radius:14px; border:1px solid var(--border);">
-                <div style="font-size:2rem; margin-bottom:8px;">🛒</div>
-                <div style="font-weight:700; margin-bottom:4px;">لا توجد منتجات مطابقة في القاعدة المشتركة</div>
-                <div style="font-size:0.8rem; color:var(--text-muted);">يمكن للأدمن تفعيل السحب التلقائي من Open Food Facts أو يمكنك إضافة منتج عبر الشراء.</div>
-            </div>`;
-        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
-        return;
-    }
-
-    const visibleFiltered = filtered.slice(0, catalogListPageLimit);
-    const canEditDetails = isFeatureEnabled('allowUserEditDetails');
-
-    grid.innerHTML = visibleFiltered.map(p => {
-        const effPrice = getEffectiveProductPrice(p);
-        const curr = p.price_currency || 'MAD';
-        const priceHtml = hasValidPrice(effPrice) !== null
-            ? `<div class="market-price">${effPrice} ${curr}</div>`
-            : `<div class="market-price no-price">بدون سعر مسجل</div>`;
-        const safeCode = String(p.code).replace(/'/g, "");
-        const hp = computeHealthProfile(p);
-        const ag = computeDataAgreementStats(p);
-        const displayImg = resolveProductImage(p.image_url, p.imageUrl, p.code);
-        const imgBlock = isValidImageSource(displayImg)
-            ? `<img src="${displayImg}" alt="${p.product_name}" onerror="this.outerHTML='<div class=\\'market-no-img\\'>بدون صورة</div>'">`
-            : `<div class="market-no-img">بدون صورة</div>`;
-
-        const healthPill = hp.showHealthSection
-            ? `<span style="font-size:0.68rem; font-weight:800; padding:2px 6px; border-radius:8px; background:${hp.badgeBg}; color:${hp.badgeColor};">صحة ${hp.score}%</span>`
-            : '';
-
-        return `
-            <div class="market-card">
-                <div class="market-img-wrap">
-                    <span class="market-cat-badge">${p.mapped_category || 'مواد غذائية'}</span>
-                    ${imgBlock}
-                </div>
-                <div class="market-body">
-                    <div>
-                        <div class="market-title">${p.product_name}</div>
-                        <div class="market-brand">${p.brands || p.code}</div>
-                        <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
-                            ${healthPill}
-                            <span style="font-size:0.68rem; color:#047857; font-weight:700;">👍 ${ag.yesCount} • 👎 ${ag.noCount}</span>
-                        </div>
-                    </div>
-                    <div>
-                        ${priceHtml}
-                        <div class="market-actions">
-                            <button type="button" class="btn btn-primary" onclick="loadProductToBuy('${safeCode}')">🛒 شراء</button>
-                            <button type="button" class="btn btn-outline" onclick="openProductDetailsModal('${safeCode}')">📋 تفاصيل</button>
-                            ${canEditDetails
-                                ? `<button type="button" class="btn btn-secondary" onclick="openCatalogEditModal('${safeCode}')">✏️ تعديل</button>`
-                                : `<button type="button" class="btn btn-outline" onclick="openProductDetailsModal('${safeCode}')">👍 تقييم</button>`}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    if (loadMoreWrap) {
-        if (filtered.length > visibleFiltered.length) {
-            loadMoreWrap.classList.remove('hidden');
-        } else {
-            loadMoreWrap.classList.add('hidden');
-        }
-    }
-}
-
-async function loadProductToBuy(code) {
-    let prod = getSharedProductByCode(code);
-    if (!prod && navigator.onLine && /^\d+$/.test(String(code || '').trim())) {
-        prod = await fetchProductFromOFF(code, null, null, true, false);
-    }
-    if (!prod) return showToast('المنتج غير موجود');
-    prod.health_profile = computeHealthProfile(prod);
-    switchTab('buy', document.querySelectorAll('.nav-item')[1]);
-    document.getElementById('prod-barcode').value = prod.code;
-    displaySelectedProduct(prod, 'من القاعدة المشتركة');
-    showToast(`تم تحميل "${prod.product_name}" لصفحة الشراء`);
-}
-
-function openCatalogEditModal(code) {
-    if (!isFeatureEnabled('allowUserEditDetails')) {
-        return showToast('تعديل بطاقة المنتج مغلق من طرف الأدمن حالياً');
-    }
-    const prod = getSharedProductByCode(code);
-    if (!prod) return;
-
-    const cat = prod.mapped_category || 'مواد غذائية';
-    const hp = computeHealthProfile(prod);
-    const rv = hp.rawValues;
-    populateCategorySelect(document.getElementById('cat-edit-category'), cat, false);
-
-    document.getElementById('cat-edit-code').value = prod.code;
-    document.getElementById('cat-edit-code-badge').textContent = `الباركود: ${prod.code}`;
-    const displayImg = resolveProductImage(prod.image_url, prod.imageUrl, prod.code);
-    setImgElementOrNoPhoto(
-        document.getElementById('cat-edit-img'),
-        document.getElementById('cat-edit-no-img'),
-        displayImg
-    );
-    document.getElementById('cat-edit-name').value = prod.product_name || '';
-    document.getElementById('cat-edit-brand').value = prod.brands || '';
-    const effP = getEffectiveProductPrice(prod);
-    document.getElementById('cat-edit-price').value = effP !== '' ? effP : '';
-    document.getElementById('cat-edit-currency').value = prod.price_currency || 'MAD';
-    document.getElementById('cat-edit-category').value = cat;
-    document.getElementById('cat-edit-ingredients').value = prod.ingredients_text || '';
-    document.getElementById('cat-edit-kcal').value = rv.energyKcal ?? '';
-    document.getElementById('cat-edit-sugars').value = rv.sugars ?? '';
-    document.getElementById('cat-edit-proteins').value = rv.proteins ?? '';
-    document.getElementById('cat-edit-carbs').value = rv.carbs ?? '';
-    document.getElementById('cat-edit-fat').value = rv.fat ?? '';
-    document.getElementById('cat-edit-satfat').value = rv.satFat ?? '';
-    document.getElementById('cat-edit-fiber').value = rv.fiber ?? '';
-    document.getElementById('cat-edit-salt').value = rv.salt ?? '';
-
-    updateConsensusUI(prod, 'cat-consensus-box');
-    document.getElementById('catalog-edit-modal').classList.remove('hidden');
-}
-
-function closeCatalogEditModal() {
-    document.getElementById('catalog-edit-modal').classList.add('hidden');
-}
-
-async function saveCatalogProductEdit() {
-    if (!isFeatureEnabled('allowUserEditDetails')) {
-        return showToast('تعديل بطاقة المنتج مغلق من طرف الأدمن حالياً');
-    }
-    const code = document.getElementById('cat-edit-code').value;
-    const prod = getSharedProductByCode(code);
-    if (!prod) return;
-
-    const newName = document.getElementById('cat-edit-name').value.trim();
-    const newBrand = document.getElementById('cat-edit-brand').value.trim();
-    const rawPrice = document.getElementById('cat-edit-price').value.trim();
-    const newCurrency = document.getElementById('cat-edit-currency').value || 'MAD';
-    const newCat = document.getElementById('cat-edit-category').value || 'مواد غذائية';
-    const newIngredients = document.getElementById('cat-edit-ingredients').value.trim();
-
-    if (!newName) return showToast('أدخل اسم المنتج');
-
-    let validPrice = null;
-    if (rawPrice !== '') {
-        validPrice = hasValidPrice(rawPrice);
-        if (validPrice === null) return showToast('أدخل سعراً صحيحاً أكبر من 0');
-        appData.prices[code] = validPrice;
-    } else {
-        delete appData.prices[code];
-    }
-
-    const nextNutr = { ...(prod.nutriments || {}) };
-    const nutrMap = [
-        ['cat-edit-kcal', 'energy-kcal_100g'],
-        ['cat-edit-sugars', 'sugars_100g'],
-        ['cat-edit-proteins', 'proteins_100g'],
-        ['cat-edit-carbs', 'carbohydrates_100g'],
-        ['cat-edit-fat', 'fat_100g'],
-        ['cat-edit-satfat', 'saturated-fat_100g'],
-        ['cat-edit-fiber', 'fiber_100g'],
-        ['cat-edit-salt', 'salt_100g']
-    ];
-    for (const [id, key] of nutrMap) {
-        const raw = (document.getElementById(id)?.value || '').trim();
-        if (raw === '') delete nextNutr[key];
-        else {
-            const v = parseFloat(raw.replace(',', '.'));
-            if (Number.isFinite(v) && v >= 0) nextNutr[key] = v;
-        }
-    }
-
-    const priceForShared = validPrice !== null
-        ? validPrice
-        : (hasValidPrice(prod.monthly_prevailing_price) || hasValidPrice(prod.consensus_price) || hasValidPrice(prod.price_mad) || 1);
-
-    const updatedProd = {
-        ...prod,
-        product_name: newName,
-        brands: newBrand,
-        price_mad: validPrice !== null ? validPrice : (prod.price_mad || priceForShared),
-        price_currency: newCurrency,
-        mapped_category: newCat,
-        ingredients_text: newIngredients,
-        nutriments: nextNutr
-    };
-    updatedProd.image_url = resolveProductImage(updatedProd.image_url, updatedProd.imageUrl, code);
-    updatedProd.health_profile = computeHealthProfile(updatedProd);
-
-    saveUserData();
-    upsertSharedProductInMemory(updatedProd, false);
-    await submitPriceVoteAndPublishProduct(updatedProd, priceForShared, false, true);
-
-    renderCatalogGrid();
-    renderLocalProducts();
-    closeCatalogEditModal();
-    showToast('تم حفظ التعديلات وتحديث القاعدة المشتركة (تُعتمد نسخة الأغلبية تلقائياً) ✓');
-}
-
-async function fetchCatalogPriceNow() {
-    const code = document.getElementById('cat-edit-code').value;
-    if (!code) return;
-    if (!navigator.onLine) return showToast('يلزم الاتصال بالإنترنت لجلب السعر');
-
-    showToast('جاري البحث عن سعر...');
-    const realPrice = await fetchRealPriceFromOpenPrices(code);
-    if (realPrice && realPrice.price > 0) {
-        document.getElementById('cat-edit-price').value = realPrice.price;
-        document.getElementById('cat-edit-currency').value = 'MAD';
-        showToast(`تم العثور على سعر: ${realPrice.price} MAD ✓`);
-        return;
-    }
-
-    const prod = getSharedProductByCode(code);
-    const fetched = await fetchProductFromOFF(code, null, prod?.mapped_category || null, true, false);
-    if (fetched && fetched.price_mad) {
-        document.getElementById('cat-edit-price').value = fetched.price_mad;
-        showToast(`تم العثور على سعر: ${fetched.price_mad} MAD ✓`);
-    } else {
-        showToast('لا يوجد سعر منشور بعد؛ يمكنك إدخاله يدوياً');
-    }
-}
-
-async function deleteCatalogProduct() {
-    const code = document.getElementById('cat-edit-code').value;
-    if (!code) return;
-    const prod = getSharedProductByCode(code);
-    if (!prod) return;
-    if (!confirm(`هل تريد حذف "${prod.product_name}" من القاعدة المشتركة؟`)) return;
-
-    removeSharedProductFromMemory(code);
-    delete appData.prices[code];
-    saveUserData();
-    await deleteSharedProductEverywhere(code);
-
-    updateDatabaseStats();
-    renderCatalogGrid();
-    renderLocalProducts();
-    closeCatalogEditModal();
-    showToast('تم حذف المنتج من القاعدة المشتركة');
-}
-
-// ==================== DETAILED REPORTS ====================
 function renderReports() {
     let totalSpent = 0, tadbir = 0, tabdir = 0;
     const byCat = {};
@@ -5471,123 +5532,79 @@ function renderReports() {
         if (tx.tag === 'تدبير') tadbir += amt;
         else if (tx.tag === 'تبذير') tabdir += amt;
 
-        byCat[tx.category] = (byCat[tx.category] || 0) + amt;
-        const wLabel = tx.walletName || 'محفظة';
-        byWallet[wLabel] = (byWallet[wLabel] || 0) + amt;
+        const c = tx.category || 'مواد غذائية';
+        byCat[c] = (byCat[c] || 0) + amt;
+
+        const w = tx.walletName || 'محفظة';
+        byWallet[w] = (byWallet[w] || 0) + amt;
     });
 
-    const totalBalance = appData.wallets.reduce((sum, w) => sum + (Number(w.balance) || 0), 0);
+    const totalBal = appData.wallets.reduce((acc, w) => acc + (Number(w.balance) || 0), 0);
 
     document.getElementById('rep-total-spent').textContent = totalSpent.toFixed(2) + ' د.م';
-    document.getElementById('rep-total-balance').textContent = totalBalance.toFixed(2) + ' د.م';
+    document.getElementById('rep-total-balance').textContent = totalBal.toFixed(2) + ' د.م';
     document.getElementById('rep-tadbir').textContent = tadbir.toFixed(2) + ' د.م';
     document.getElementById('rep-tabdir').textContent = tabdir.toFixed(2) + ' د.م';
 
     const catDiv = document.getElementById('rep-by-category');
     catDiv.innerHTML = Object.keys(byCat).length ? Object.entries(byCat).map(([k, v]) => `
         <div class="tx-item"><span>${k}</span><strong>${v.toFixed(2)} د.م</strong></div>
-    `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">لا توجد بيانات</p>';
+    `).join('') : '<p style="color:var(--text-muted);font-size:0.85rem;">لا توجد بيانات</p>';
 
-    const walDiv = document.getElementById('rep-by-wallet');
-    walDiv.innerHTML = Object.keys(byWallet).length ? Object.entries(byWallet).map(([k, v]) => `
+    const wDiv = document.getElementById('rep-by-wallet');
+    wDiv.innerHTML = Object.keys(byWallet).length ? Object.entries(byWallet).map(([k, v]) => `
         <div class="tx-item"><span>${k}</span><strong>${v.toFixed(2)} د.م</strong></div>
-    `).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">لا توجد بيانات</p>';
+    `).join('') : '<p style="color:var(--text-muted);font-size:0.85rem;">لا توجد بيانات</p>';
 
     const allTxDiv = document.getElementById('rep-all-tx');
-    const canModify = canUserModifyTx();
+    const canEditDel = isFeatureEnabled('allowEditDeleteTx');
     allTxDiv.innerHTML = appData.transactions.length ? appData.transactions.map(tx => {
-        const safeTxId = String(tx.id).replace(/'/g, "");
+        const safeId = String(tx.id).replace(/'/g, "");
         return `
         <div class="tx-item">
             <div>
-                <div style="font-weight:700; font-size:0.88rem;">${tx.name} (${tx.qty}x)</div>
-                <div style="font-size:0.72rem; color:var(--text-muted);">${tx.category} • ${tx.tag} • ${tx.walletName || ''} • ${tx.date}</div>
-                ${canModify ? `
-                    <div class="tx-actions">
-                        <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="openEditTxModal('${safeTxId}')">✏️ تعديل</button>
-                        <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteTransaction('${safeTxId}')">🗑 حذف</button>
-                    </div>
-                ` : ''}
+                <div style="font-weight:700;font-size:0.88rem;">${tx.name} (${tx.qty}×${Number(tx.price).toFixed(2)})</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">${tx.category || 'مواد غذائية'} • ${tx.walletName} • ${tx.date}</div>
+                ${canEditDel ? `<div class="tx-actions">
+                    <button class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="switchTab('home', document.querySelectorAll('.nav-item')[0]); openEditTransactionModal('${safeId}')">✏️ تعديل</button>
+                    <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteTransaction('${safeId}')">🗑 حذف</button>
+                </div>` : ''}
             </div>
-            <strong style="color:var(--danger); white-space:nowrap;">${Number(tx.total).toFixed(2)} د.م</strong>
+            <div style="text-align:left;">
+                <div style="font-weight:800;">${Number(tx.total).toFixed(2)} د.م</div>
+                <span class="badge ${getTagBadgeClass(tx.tag)}">${tx.tag}</span>
+            </div>
         </div>`;
-    }).join('') : '<p style="color:var(--text-muted); font-size:0.85rem;">لا توجد عمليات</p>';
+    }).join('') : '<p style="color:var(--text-muted);font-size:0.85rem;">لا توجد عمليات</p>';
 }
 
-// ==================== SETTINGS & TAGS ====================
-function renderTagsSettings() {
-    const container = document.getElementById('custom-tags-list');
-    const buyTagSelect = document.getElementById('buy-tag');
-    container.innerHTML = '';
-    buyTagSelect.innerHTML = '';
-
-    const mergedTags = Array.from(new Set(['تدبير', 'تبذير', ...(appData.tags || [])]));
-    appData.tags = mergedTags;
-
-    mergedTags.forEach(tag => {
-        const opt = document.createElement('option');
-        opt.value = tag;
-        opt.textContent = tag;
-        buyTagSelect.appendChild(opt);
-
-        const chip = document.createElement('span');
-        chip.className = 'badge badge-other';
-        chip.style.padding = '6px 12px';
-        chip.style.fontSize = '0.85rem';
-        if (tag !== 'تدبير' && tag !== 'تبذير') {
-            const safeTag = String(tag).replace(/'/g, "");
-            chip.innerHTML = `${tag} <button type="button" onclick="removeTag('${safeTag}')" style="background:none; border:none; color:inherit; font-weight:bold; cursor:pointer; margin-right:4px;">×</button>`;
-        } else {
-            chip.textContent = tag;
-        }
-        container.appendChild(chip);
-    });
-}
-
-function addCustomTag() {
-    if (!isFeatureEnabled('allowCustomTags')) {
-        return showToast('إضافة كلمات التصنيف الجديدة مغلقة من طرف الأدمن حالياً');
-    }
-    const val = document.getElementById('new-custom-tag').value.trim();
-    if (!val) return showToast('أدخل كلمة التصنيف');
-    if (!appData.tags.includes(val)) {
-        appData.tags.push(val);
-        saveUserData();
-        renderTagsSettings();
-        document.getElementById('new-custom-tag').value = '';
-        showToast('تمت إضافة التصنيف');
-    }
-}
-
-function removeTag(tag) {
-    appData.tags = appData.tags.filter(t => t !== tag);
-    saveUserData();
-    renderTagsSettings();
-}
-
+// ==================== BACKUP & RESET ====================
 function exportBackup() {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+    const backup = {
+        user: currentUser,
+        exportedAt: new Date().toISOString(),
+        appData,
+        sharedCatalogCount: sharedCatalogCacheByCode.size
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.setAttribute("href", dataStr);
-    a.setAttribute("download", `baztami_backup_${currentUser}_${new Date().toISOString().slice(0, 10)}.json`);
-    document.body.appendChild(a);
+    a.href = url;
+    a.download = `baztami_backup_${currentUser}_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    a.remove();
-    showToast('تم تصدير النسخة الاحتياطية');
+    URL.revokeObjectURL(url);
+    showToast('تم تصدير النسخة الاحتياطية بنجاح');
 }
 
 function clearAllData() {
-    if (!confirm('تحذير: سيتم مسح جميع محافظك وعملياتك وفئاتك وأسعارك الخاصة. هل أنت متأكد؟')) return;
+    if (!confirm('تحذير: سيتم مسح محافظك وعملياتك وفئاتك وأسعارك الخاصة! هل أنت متأكد؟')) return;
     appData = {
         wallets: [{ id: 'w_main', name: 'محفظة المنزل الرئيسية', balance: 0, isMain: true }],
-        transactions: [],
-        tags: ['تدبير', 'تبذير'],
-        categories: [],
-        prices: {}
+        transactions: [], tags: ['تدبير', 'تبذير'], categories: [], prices: {}
     };
     saveUserData();
     refreshAllUI();
-    showToast('تم مسح بياناتك وإعادة الضبط');
+    showToast('تم مسح بياناتك وإعادة ضبط التطبيق');
 }
 
 function refreshAllUI() {
@@ -5595,21 +5612,22 @@ function refreshAllUI() {
     renderRecentTransactions();
     renderTagsSettings();
     renderAllCategorySelectors();
-    renderFeatureFlagsUI();
-    renderImagePolicyUI();
     updateDatabaseStats();
+    renderLocalProducts();
+    renderCatalogGrid();
+    renderImagePolicyUI();
+    renderFeatureFlagsUI();
 }
 
-// ==================== FIREBASE CLOUD SYNC, SHARED CATALOG & AUTO-STORAGE ====================
-let fbAppCompat = null, fbRTDB = null, fbAuth = null, fbFS = null;
+// ==================== FIREBASE REALTIME DB SYNC & SHARED CATALOG ====================
+let fbApp = null, fbRTDB = null, fbAuth = null;
 let sharedCatalogListenerRef = null;
-let isSyncingToCloud = false;
+let imagePolicyListenerRefInit = false;
 
 function initFirebaseCompat() {
-    if (fbAppCompat) return true;
-    if (typeof window === 'undefined' || !window.firebase) return false;
+    if (typeof firebase === 'undefined') return false;
     try {
-        const config = {
+        const cfg = {
             apiKey: "AIzaSyCDSKmz5ChffJK58ij9sqV5UIkQ0DMSlaA",
             authDomain: "baztam-2fc49.firebaseapp.com",
             databaseURL: "https://baztam-2fc49-default-rtdb.firebaseio.com",
@@ -5619,71 +5637,389 @@ function initFirebaseCompat() {
             appId: "1:919479713171:web:8904fdaeb98b47e7f2fc66",
             measurementId: "G-R7QG3P4EVM"
         };
-        fbAppCompat = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(config);
-        fbRTDB = fbAppCompat.database();
-        fbAuth = fbAppCompat.auth();
-        fbFS = fbAppCompat.firestore();
+        fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+        fbRTDB = firebase.database(fbApp);
+        fbAuth = firebase.auth(fbApp);
         return true;
     } catch (e) {
-        console.warn('Firebase init error:', e);
+        console.warn('Firebase init warning:', e);
         return false;
     }
 }
 
 function getCurrentFirebaseUid() {
     if (fbAuth && fbAuth.currentUser && fbAuth.currentUser.uid) return fbAuth.currentUser.uid;
-    return window.baztamiAuthUid || localStorage.getItem('baztami_auth_uid') || null;
+    if (window.baztamiAuthUid) return window.baztamiAuthUid;
+    try { return localStorage.getItem('baztami_auth_uid') || null; } catch (_) { return null; }
 }
 
 function sanitizeFirebaseKey(key) {
-    return String(key || '').trim().replace(/[.#$\[\]\/]/g, '_');
+    return String(key || '').replace(/[.#$\[\]\/]/g, '_').trim() || 'unknown';
 }
 
-function updateFirebaseBadge(state, text) {
+function setSyncBadge(state, text) {
     const badge = document.getElementById('fb-sync-badge');
     if (!badge) return;
-    if (state === 'synced') {
+    badge.textContent = text;
+    if (state === 'ok') {
         badge.style.background = '#d1fae5';
         badge.style.color = '#065f46';
-        badge.textContent = text || '☁️ متزامن';
     } else if (state === 'syncing') {
         badge.style.background = '#dbeafe';
         badge.style.color = '#1e40af';
-        badge.textContent = text || '☁️ مزامنة...';
-    } else {
+    } else if (state === 'err') {
         badge.style.background = '#fee2e2';
         badge.style.color = '#991b1b';
-        badge.textContent = text || '☁️ غير متصل';
+    } else {
+        badge.style.background = '#fef3c7';
+        badge.style.color = '#92400e';
+    }
+}
+
+async function saveUserDataToFirebase(username, dataObj) {
+    if (!username || !navigator.onLine) return false;
+    if (!initFirebaseCompat() || !fbRTDB) return false;
+    const uid = getCurrentFirebaseUid();
+    if (!uid) return false;
+    try {
+        setSyncBadge('syncing', '☁️ جاري الرفع...');
+        const payload = {
+            profile: { username, updatedAt: firebase.database.ServerValue.TIMESTAMP },
+            wallets: dataObj.wallets || [],
+            transactions: dataObj.transactions || [],
+            tags: dataObj.tags || ['تدبير', 'تبذير'],
+            categories: dataObj.categories || [],
+            prices: dataObj.prices || {},
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+        };
+        await fbRTDB.ref('users/' + uid).update(payload);
+        setSyncBadge('ok', '☁️ متزامن');
+        return true;
+    } catch (e) {
+        console.warn('Firebase write error:', e);
+        setSyncBadge('err', '☁️ خطأ مزامنة');
+        return false;
+    }
+}
+
+async function pullUserDataFromFirebase(showMsg = false) {
+    if (!currentUser || !navigator.onLine) {
+        if (showMsg) showToast('أنت غير متصل بالإنترنت');
+        return false;
+    }
+    if (!initFirebaseCompat() || !fbRTDB) return false;
+    const uid = getCurrentFirebaseUid();
+    if (!uid) return false;
+    try {
+        setSyncBadge('syncing', '☁️ جاري الجلب...');
+        const snap = await fbRTDB.ref('users/' + uid).get();
+        if (snap.exists()) {
+            const val = snap.val();
+            const merged = normalizeAppData({
+                wallets: val.wallets,
+                transactions: val.transactions,
+                tags: val.tags,
+                categories: val.categories,
+                prices: val.prices
+            });
+            const hasRemoteContent = merged.transactions.length > 0 ||
+                merged.categories.length > 0 ||
+                Object.keys(merged.prices).length > 0 ||
+                (merged.wallets.length > 0 && merged.wallets.some(w => Number(w.balance) !== 0));
+            const hasLocalContent = appData.transactions.length > 0 ||
+                appData.categories.length > 0 ||
+                Object.keys(appData.prices).length > 0 ||
+                appData.wallets.some(w => Number(w.balance) !== 0);
+            if (hasRemoteContent || !hasLocalContent) {
+                appData = merged;
+                localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
+                refreshAllUI();
+            } else {
+                await saveUserDataToFirebase(currentUser, appData);
+            }
+            setSyncBadge('ok', '☁️ متزامن');
+            if (showMsg) showToast('تمت مزامنة بياناتك من Firebase ✓');
+            return true;
+        }
+        setSyncBadge('ok', '☁️ جاهز');
+        if (showMsg) showToast('لا توجد بيانات سابقة لهذا الحساب بعد');
+        return false;
+    } catch (e) {
+        console.warn('Firebase pull error:', e);
+        setSyncBadge('err', '☁️ تحقق من القواعد');
+        if (showMsg) showToast('تعذر القراءة من Firebase؛ تحقق من قواعد الأمان');
+        return false;
+    }
+}
+
+// ==================== DIRECT AUTO-PUBLISH & MONTHLY CONSENSUS PRICE ====================
+async function submitPriceVoteAndPublishProduct(prod, priceVal, isUserPrice = true, silent = false, countAsNew = false, eventDateStr = '') {
+    if (!prod || !prod.code) return false;
+    const cleanCode = String(prod.code).trim();
+    const uid = getCurrentFirebaseUid() || ('anon_' + (currentUser || 'user'));
+    const monthKey = getCurrentYearMonthKey(eventDateStr || Date.now());
+    const validPrice = hasValidPrice(priceVal);
+
+    const existingLocal = getSharedProductByCode(cleanCode) || {};
+    const snap = normalizeDataSnapshotForRevision({ ...existingLocal, ...prod });
+    const revId = computeRevisionHash(snap);
+
+    const revisions = { ...(existingLocal.data_revisions || prod.data_revisions || {}) };
+    if (!revisions[revId]) {
+        revisions[revId] = {
+            data: snap,
+            votes: {},
+            updatedAt: Date.now()
+        };
+    }
+    const majority = resolveMajorityDataRevision(revisions, { ...existingLocal, ...prod, ...snap });
+
+    const monthlyMap = JSON.parse(JSON.stringify(existingLocal.monthly_prices || prod.monthly_prices || {}));
+    if (validPrice !== null) {
+        if (!monthlyMap[monthKey] || typeof monthlyMap[monthKey] !== 'object') {
+            monthlyMap[monthKey] = {};
+        }
+        const entryKey = `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        monthlyMap[monthKey][entryKey] = {
+            price: validPrice,
+            currency: prod.price_currency || 'MAD',
+            username: currentUser || 'مستخدم',
+            isUserPrice: Boolean(isUserPrice),
+            updatedAt: Date.now()
+        };
+    }
+
+    const monthPrev = computeMonthlyPrevailingPrice(monthlyMap, monthKey);
+    const prevailingPrice = monthPrev ? hasValidPrice(monthPrev.price) : null;
+    const finalPrice = prevailingPrice !== null ? prevailingPrice : (validPrice !== null ? validPrice : '');
+
+    const bestImg = resolveProductImage(
+        prod.image_url,
+        prod.imageUrl || existingLocal.imageUrl,
+        cleanCode
+    );
+
+    const publishedObj = {
+        ...existingLocal,
+        ...prod,
+        ...majority.winningData,
+        code: cleanCode,
+        price_mad: finalPrice !== '' ? finalPrice : '',
+        price_currency: prod.price_currency || 'MAD',
+        image_url: bestImg,
+        imageUrl: prod.imageUrl || existingLocal.imageUrl || bestImg || '',
+        monthly_prices: monthlyMap,
+        monthly_prevailing_price: finalPrice !== '' ? finalPrice : '',
+        monthly_prevailing_month: monthKey,
+        monthly_prevailing_count: monthPrev ? monthPrev.count : 0,
+        monthly_prevailing_total: monthPrev ? monthPrev.total : 0,
+        data_revisions: revisions,
+        active_revision_id: majority.winningRevId,
+        data_agreement_count: majority.yesCount,
+        data_disagreement_count: majority.noCount,
+        autoStored: true,
+        updatedBy: currentUser || 'مستخدم',
+        updatedAt: Date.now()
+    };
+    publishedObj.health_profile = computeHealthProfile(publishedObj);
+
+    upsertSharedProductInMemory(publishedObj, countAsNew);
+
+    if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
+        const key = sanitizeFirebaseKey(cleanCode);
+        const itemRef = fbRTDB.ref('shared_catalog/products/' + key);
+        try {
+            await itemRef.transaction((current) => {
+                const existing = (current && typeof current === 'object') ? current : {};
+                const nextMonthly = (existing.monthly_prices && typeof existing.monthly_prices === 'object')
+                    ? JSON.parse(JSON.stringify(existing.monthly_prices))
+                    : JSON.parse(JSON.stringify(monthlyMap));
+
+                if (validPrice !== null) {
+                    if (!nextMonthly[monthKey] || typeof nextMonthly[monthKey] !== 'object') {
+                        nextMonthly[monthKey] = {};
+                    }
+                    const entryKey = `${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                    nextMonthly[monthKey][entryKey] = {
+                        price: validPrice,
+                        currency: prod.price_currency || 'MAD',
+                        username: currentUser || 'مستخدم',
+                        isUserPrice: Boolean(isUserPrice),
+                        updatedAt: Date.now()
+                    };
+                }
+
+                const remoteMonthPrev = computeMonthlyPrevailingPrice(nextMonthly, monthKey);
+                const remotePrevPrice = remoteMonthPrev ? hasValidPrice(remoteMonthPrev.price) : null;
+                const remoteFinalPrice = remotePrevPrice !== null ? remotePrevPrice : (validPrice !== null ? validPrice : (hasValidPrice(existing.price_mad) || ''));
+
+                const nextRevs = (existing.data_revisions && typeof existing.data_revisions === 'object')
+                    ? JSON.parse(JSON.stringify(existing.data_revisions))
+                    : JSON.parse(JSON.stringify(revisions));
+
+                if (!nextRevs[revId]) {
+                    nextRevs[revId] = {
+                        data: snap,
+                        votes: {},
+                        updatedAt: Date.now()
+                    };
+                }
+
+                const remoteMaj = resolveMajorityDataRevision(nextRevs, { ...existing, ...snap });
+                const mergedImg = resolveProductImage(
+                    prod.image_url || existing.image_url,
+                    prod.imageUrl || existing.imageUrl,
+                    cleanCode
+                );
+
+                return {
+                    ...existing,
+                    ...prod,
+                    ...remoteMaj.winningData,
+                    code: cleanCode,
+                    price_mad: remoteFinalPrice !== '' ? remoteFinalPrice : '',
+                    price_currency: prod.price_currency || existing.price_currency || 'MAD',
+                    image_url: mergedImg,
+                    imageUrl: prod.imageUrl || existing.imageUrl || mergedImg || '',
+                    monthly_prices: nextMonthly,
+                    monthly_prevailing_price: remoteFinalPrice !== '' ? remoteFinalPrice : '',
+                    monthly_prevailing_month: monthKey,
+                    monthly_prevailing_count: remoteMonthPrev ? remoteMonthPrev.count : 0,
+                    monthly_prevailing_total: remoteMonthPrev ? remoteMonthPrev.total : 0,
+                    data_revisions: nextRevs,
+                    active_revision_id: remoteMaj.winningRevId,
+                    data_agreement_count: remoteMaj.yesCount,
+                    data_disagreement_count: remoteMaj.noCount,
+                    autoStored: true,
+                    updatedBy: currentUser || 'مستخدم',
+                    updatedAt: Date.now()
+                };
+            });
+
+            const afterSnap = await itemRef.get();
+            if (afterSnap.exists()) {
+                const afterVal = afterSnap.val();
+                afterVal.health_profile = computeHealthProfile(afterVal);
+                upsertSharedProductInMemory(afterVal, false);
+            }
+            if (!silent) showToast('تم الحفظ التلقائي في القاعدة المشتركة ✓');
+            return true;
+        } catch (e) {
+            console.warn('Direct shared catalog publish warning:', e);
+            return false;
+        }
+    }
+    return true;
+}
+
+async function pullSharedPricedProductsToLocal(silent = true) {
+    if (!navigator.onLine) return 0;
+    if (!initFirebaseCompat() || !fbRTDB) return 0;
+    try {
+        const snap = await fbRTDB.ref('shared_catalog/products').get();
+        if (!snap.exists()) {
+            updateDatabaseStats();
+            return 0;
+        }
+        const val = snap.val() || {};
+        let count = 0;
+        for (const [k, item] of Object.entries(val)) {
+            if (!item || typeof item !== 'object') continue;
+            const code = String(item.code || k).trim();
+            if (!code) continue;
+            const normItem = { ...item, code };
+            normItem.health_profile = computeHealthProfile(normItem);
+            upsertSharedProductInMemory(normItem, false);
+            count++;
+        }
+        updateDatabaseStats();
+        renderLocalProducts();
+        renderCatalogGrid();
+        if (!silent) showToast(`تمت مزامنة ${count.toLocaleString('ar-MA')} منتج من القاعدة المشتركة ✓`);
+        return count;
+    } catch (e) {
+        console.warn('Shared catalog pull warning:', e);
+        return 0;
+    }
+}
+
+function startLiveSharedCatalogListener() {
+    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
+    if (sharedCatalogListenerRef) return;
+    sharedCatalogListenerRef = fbRTDB.ref('shared_catalog/products');
+
+    const handleChange = (snap) => {
+        if (!snap.exists()) return;
+        const item = snap.val();
+        if (!item || typeof item !== 'object') return;
+        const code = String(item.code || snap.key || '').trim();
+        if (!code) return;
+        const normItem = { ...item, code };
+        normItem.health_profile = computeHealthProfile(normItem);
+        upsertSharedProductInMemory(normItem, false);
+
+        updateDatabaseStats();
+        if (!document.getElementById('tab-catalog').classList.contains('hidden')) {
+            renderCatalogGrid();
+        }
+        if (!document.getElementById('tab-database').classList.contains('hidden')) {
+            renderLocalProducts();
+        }
+        if (currentSelectedProduct && currentSelectedProduct.code === code) {
+            const latest = getSharedProductByCode(code) || normItem;
+            displaySelectedProduct(latest, 'محدّث تلقائياً من القاعدة المشتركة', false);
+        }
+    };
+
+    const handleRemoved = (snap) => {
+        const code = String(snap.val()?.code || snap.key || '').trim();
+        if (!code) return;
+        removeSharedProductFromMemory(code);
+        updateDatabaseStats();
+        if (!document.getElementById('tab-catalog').classList.contains('hidden')) {
+            renderCatalogGrid();
+        }
+        if (!document.getElementById('tab-database').classList.contains('hidden')) {
+            renderLocalProducts();
+        }
+    };
+
+    sharedCatalogListenerRef.on('child_added', handleChange);
+    sharedCatalogListenerRef.on('child_changed', handleChange);
+    sharedCatalogListenerRef.on('child_removed', handleRemoved);
+}
+
+function stopLiveSharedCatalogListener() {
+    if (sharedCatalogListenerRef) {
+        try { sharedCatalogListenerRef.off(); } catch (_) {}
+        sharedCatalogListenerRef = null;
     }
 }
 
 function startLiveImagePolicyListener() {
     if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
-    if (imagePolicyListenerRef) return;
-
-    imagePolicyListenerRef = fbRTDB.ref('shared_catalog/settings/image_policy');
+    if (imagePolicyListenerRefInit) return;
+    imagePolicyListenerRefInit = true;
+    const ref = fbRTDB.ref('shared_catalog/settings/image_policy');
     let firstSnap = true;
-
-    imagePolicyListenerRef.on('value', (snap) => {
+    ref.on('value', (snap) => {
         if (!snap.exists()) return;
         const remote = snap.val() || {};
         const prevVer = Number(currentImagePolicy.version || 1);
         const nextVer = Number(remote.version || prevVer);
-
         saveCachedImagePolicy(remote);
         reapplyPolicyToSharedProducts(true);
-
         if (!firstSnap && nextVer > prevVer) {
-            showToast(`🖼️ قام الأدمن بتحديث سياسة الصور تلقائياً (v${nextVer})`);
+            showToast(`🔄 تم تحديث سياسة عرض الصور تلقائياً (v${nextVer})`);
         }
         firstSnap = false;
     });
 }
 
 function stopLiveImagePolicyListener() {
-    if (imagePolicyListenerRef) {
-        try { imagePolicyListenerRef.off(); } catch (_) {}
-        imagePolicyListenerRef = null;
+    if (imagePolicyListenerRefInit && fbRTDB) {
+        try { fbRTDB.ref('shared_catalog/settings/image_policy').off(); } catch (_) {}
+        imagePolicyListenerRefInit = false;
     }
 }
 
@@ -5714,371 +6050,40 @@ async function saveAdminImageSettings() {
     }
 }
 
-async function saveUserDataToFirebase(username, dataObj) {
-    if (!username || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return false;
-    const uid = getCurrentFirebaseUid();
-    if (!uid) return false;
-    if (isSyncingToCloud) return false;
-    isSyncingToCloud = true;
-    updateFirebaseBadge('syncing');
-    try {
-        const payload = {
-            username,
-            data: normalizeAppData(dataObj),
-            updatedAt: firebase.database.ServerValue.TIMESTAMP
-        };
-        await fbRTDB.ref('users/' + uid).set(payload);
-        if (fbFS) {
-            await fbFS.collection('users').doc(uid).set({
-                username,
-                data: normalizeAppData(dataObj),
-                updatedAt: new Date().toISOString()
-            }, { merge: true }).catch(() => {});
-        }
-        updateFirebaseBadge('synced');
-        return true;
-    } catch (e) {
-        console.warn('Firebase write warning:', e);
-        updateFirebaseBadge('error');
-        return false;
-    } finally {
-        isSyncingToCloud = false;
-    }
-}
-
-async function pullUserDataFromFirebase(showMsg = false) {
-    if (!currentUser || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) {
-        if (showMsg) showToast('تعذر الاتصال بـ Firebase');
-        return false;
-    }
-    const uid = getCurrentFirebaseUid();
-    if (!uid) return false;
-    updateFirebaseBadge('syncing');
-    try {
-        const snap = await fbRTDB.ref('users/' + uid).get();
-        if (snap.exists() && snap.val() && snap.val().data) {
-            appData = normalizeAppData(snap.val().data);
-            localStorage.setItem('baztami_data_' + currentUser, JSON.stringify(appData));
-            refreshAllUI();
-            updateFirebaseBadge('synced');
-            if (showMsg) showToast('تمت مزامنة بياناتك من Firebase بنجاح');
-            return true;
-        }
-        updateFirebaseBadge('synced');
-        if (showMsg) showToast('لا توجد بيانات محفوظة لهذا الحساب في Firebase بعد');
-        return false;
-    } catch (e) {
-        console.warn('Firebase read warning:', e);
-        updateFirebaseBadge('error');
-        if (showMsg) showToast('خطأ أثناء القراءة من Firebase');
-        return false;
-    }
-}
-
-function hydrateSharedProductRecord(rawVal, fallbackKey = '') {
-    const p = (rawVal && typeof rawVal === 'object') ? rawVal : {};
-    const code = String(p.code || fallbackKey || '').trim();
-    if (!code) return null;
-
-    const curMonth = getCurrentYearMonthKey();
-    const monthInfo = computeMonthlyPrevailingPrice(p.monthly_prices, curMonth);
-    const consensusInfo = computeConsensusFromVotes(p.price_votes);
-
-    const resolvedPrice = monthInfo
-        ? monthInfo.price
-        : (hasValidPrice(p.monthly_prevailing_price)
-            || (consensusInfo ? consensusInfo.price : (hasValidPrice(p.consensus_price) || hasValidPrice(p.price_mad) || '')));
-
-    const resolvedImg = resolveProductImage(p.image_url, p.imageUrl, code);
-
-    const item = {
-        ...p,
-        code,
-        product_name: p.product_name || 'منتج غير مسمى',
-        brands: p.brands || '',
-        description: p.description || p.generic_name || '',
-        mapped_category: p.mapped_category || 'مواد غذائية',
-        price_mad: resolvedPrice,
-        price_currency: p.price_currency || 'MAD',
-        countries: p.countries || 'المغرب',
-        image_url: resolvedImg,
-        imageUrl: p.imageUrl || resolvedImg || '',
-        ingredients_text: p.ingredients_text || p.ingredients || '',
-        nutriments: p.nutriments || {},
-        data_revisions: p.data_revisions || {},
-        data_agreement_votes: p.data_agreement_votes || {},
-        data_agreement_count: Number(p.data_agreement_count || 0),
-        data_disagreement_count: Number(p.data_disagreement_count || 0),
-        monthly_prices: p.monthly_prices || {},
-        monthly_prevailing_price: monthInfo ? monthInfo.price : (hasValidPrice(p.monthly_prevailing_price) || resolvedPrice || ''),
-        monthly_prevailing_month: monthInfo ? monthInfo.monthKey : (p.monthly_prevailing_month || curMonth),
-        monthly_prevailing_count: monthInfo ? monthInfo.count : (p.monthly_prevailing_count || 0),
-        monthly_prevailing_total: monthInfo ? monthInfo.total : (p.monthly_prevailing_total || 0),
-        consensus_price: consensusInfo ? consensusInfo.price : (hasValidPrice(p.consensus_price) || resolvedPrice || ''),
-        consensus_votes_count: consensusInfo ? consensusInfo.votesCount : (p.consensus_votes_count || 0),
-        consensus_total_voters: consensusInfo ? consensusInfo.totalVoters : (p.consensus_total_voters || 0),
-        consensus_share_pct: consensusInfo ? consensusInfo.sharePct : (p.consensus_share_pct || 0)
-    };
-
-    const majority = resolveMajorityDataRevision(item.data_revisions, item);
-    if (majority.winningData) {
-        item.product_name = majority.winningData.product_name || item.product_name;
-        item.brands = majority.winningData.brands !== undefined ? majority.winningData.brands : item.brands;
-        item.mapped_category = majority.winningData.mapped_category || item.mapped_category;
-        item.ingredients_text = majority.winningData.ingredients_text !== undefined ? majority.winningData.ingredients_text : item.ingredients_text;
-        item.description = majority.winningData.description !== undefined ? majority.winningData.description : item.description;
-        if (majority.winningData.nutriments && Object.keys(majority.winningData.nutriments).length > 0) {
-            item.nutriments = { ...(item.nutriments || {}), ...majority.winningData.nutriments };
-        }
-        item.active_revision_id = majority.winningRevId;
-        item.data_agreement_count = majority.yesCount;
-        item.data_disagreement_count = majority.noCount;
-    }
-
-    item.health_profile = computeHealthProfile(item);
-    return item;
-}
-
-async function submitPriceVoteAndPublishProduct(prod, priceVal, recordMonthlyVote = true, publishToFirestore = false, countAsNewIfFresh = false) {
-    if (!prod || !prod.code) return false;
-    const cleanCode = String(prod.code).trim();
-    const key = sanitizeFirebaseKey(cleanCode);
-    const numPrice = hasValidPrice(priceVal) || hasValidPrice(prod.price_mad) || 1;
-    const uid = getCurrentFirebaseUid() || 'anon';
-    const curMonth = getCurrentYearMonthKey();
-
-    let finalProd = {
-        ...prod,
-        code: cleanCode,
-        price_mad: numPrice,
-        price_currency: prod.price_currency || 'MAD',
-        countries: prod.countries || 'المغرب',
-        image_url: resolveProductImage(prod.image_url, prod.imageUrl, cleanCode),
-        imageUrl: prod.imageUrl || prod.image_url || ''
-    };
-    finalProd.health_profile = computeHealthProfile(finalProd);
-
-    if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
-        const itemRef = fbRTDB.ref('shared_catalog/products/' + key);
-        try {
-            await itemRef.transaction((current) => {
-                const existing = (current && typeof current === 'object') ? current : {};
-                const monthlyPrices = (existing.monthly_prices && typeof existing.monthly_prices === 'object')
-                    ? JSON.parse(JSON.stringify(existing.monthly_prices))
-                    : {};
-
-                if (recordMonthlyVote && numPrice > 0) {
-                    if (!monthlyPrices[curMonth] || typeof monthlyPrices[curMonth] !== 'object') {
-                        monthlyPrices[curMonth] = {};
-                    }
-                    const voteEntryKey = `${uid}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-                    monthlyPrices[curMonth][voteEntryKey] = {
-                        price: numPrice,
-                        username: currentUser || 'مستخدم',
-                        month: curMonth,
-                        updatedAt: Date.now()
-                    };
-                }
-
-                const monthWinner = computeMonthlyPrevailingPrice(monthlyPrices, curMonth);
-                const prevailingPrice = monthWinner
-                    ? monthWinner.price
-                    : (hasValidPrice(existing.monthly_prevailing_price) || hasValidPrice(finalProd.price_mad) || numPrice);
-
-                const existingRevs = (existing.data_revisions && typeof existing.data_revisions === 'object')
-                    ? JSON.parse(JSON.stringify(existing.data_revisions))
-                    : {};
-                const snap = normalizeDataSnapshotForRevision({ ...existing, ...finalProd });
-                const revId = computeRevisionHash(snap);
-                if (!existingRevs[revId]) {
-                    existingRevs[revId] = {
-                        data: snap,
-                        votes: {},
-                        updatedAt: Date.now()
-                    };
-                }
-                const majority = resolveMajorityDataRevision(existingRevs, { ...existing, ...finalProd });
-
-                const bestImg = resolveProductImage(
-                    finalProd.image_url || existing.image_url || '',
-                    finalProd.imageUrl || existing.imageUrl || '',
-                    cleanCode
-                );
-
-                const merged = {
-                    ...existing,
-                    ...finalProd,
-                    ...majority.winningData,
-                    code: cleanCode,
-                    image_url: bestImg,
-                    imageUrl: bestImg || existing.imageUrl || '',
-                    monthly_prices: monthlyPrices,
-                    monthly_prevailing_price: prevailingPrice,
-                    monthly_prevailing_month: curMonth,
-                    monthly_prevailing_count: monthWinner ? monthWinner.count : (existing.monthly_prevailing_count || 1),
-                    monthly_prevailing_total: monthWinner ? monthWinner.total : (existing.monthly_prevailing_total || 1),
-                    price_mad: prevailingPrice,
-                    data_revisions: existingRevs,
-                    active_revision_id: majority.winningRevId,
-                    data_agreement_count: majority.yesCount,
-                    data_disagreement_count: majority.noCount,
-                    autoStored: true,
-                    updatedBy: currentUser || existing.updatedBy || 'auto',
-                    updatedAt: Date.now()
-                };
-
-                finalProd = merged;
-                return merged;
-            });
-        } catch (e) {
-            console.warn('Shared product transaction warning:', e);
-        }
-
-        if (publishToFirestore && fbFS) {
-            await fbFS.collection('shared_products').doc(key).set({
-                ...finalProd,
-                updatedAt: new Date().toISOString()
-            }, { merge: true }).catch(() => {});
-        }
-    }
-
-    upsertSharedProductInMemory(finalProd, countAsNewIfFresh);
-    return true;
-}
-
-async function deleteSharedProductEverywhere(code) {
-    const cleanCode = String(code || '').trim();
-    const key = sanitizeFirebaseKey(cleanCode);
-    removeSharedProductFromMemory(cleanCode);
-    if (navigator.onLine && initFirebaseCompat() && fbRTDB) {
-        await fbRTDB.ref('shared_catalog/products/' + key).remove().catch(() => {});
-        if (cleanCode !== key) {
-            await fbRTDB.ref('shared_catalog/products/' + cleanCode).remove().catch(() => {});
-        }
-        if (fbFS) {
-            await fbFS.collection('shared_products').doc(key).delete().catch(() => {});
-        }
-    }
-}
-
-async function pullSharedPricedProductsToLocal(silent = true) {
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return 0;
-    try {
-        const snap = await fbRTDB.ref('shared_catalog/products').get();
-        if (!snap.exists()) {
-            updateDatabaseStats();
-            return 0;
-        }
-        const val = snap.val() || {};
-        let count = 0;
-        for (const [k, raw] of Object.entries(val)) {
-            if (!raw || typeof raw !== 'object') continue;
-            const hydrated = hydrateSharedProductRecord(raw, k);
-            if (!hydrated) continue;
-            upsertSharedProductInMemory(hydrated, false);
-            count++;
-        }
-        updateDatabaseStats();
-        if (!silent) {
-            showToast(`تمت مزامنة ${count.toLocaleString('ar-MA')} منتج من القاعدة المشتركة`);
-        }
-        return count;
-    } catch (e) {
-        console.warn('Pull shared catalog warning:', e);
-        return 0;
-    }
-}
-
-function startLiveSharedCatalogListener() {
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
-    if (sharedCatalogListenerRef) return;
-    sharedCatalogListenerRef = fbRTDB.ref('shared_catalog/products');
-
-    const applySnapshotUpdate = (snap) => {
-        if (!snap || !snap.exists()) return;
-        const hydrated = hydrateSharedProductRecord(snap.val(), snap.key);
-        if (!hydrated) return;
-        upsertSharedProductInMemory(hydrated, false);
-        updateDatabaseStats();
-        if (!document.getElementById('tab-catalog').classList.contains('hidden')) {
-            renderCatalogGrid();
-        }
-        if (!document.getElementById('tab-database').classList.contains('hidden')) {
-            renderLocalProducts();
-        }
-        if (currentSelectedProduct && currentSelectedProduct.code === hydrated.code) {
-            currentSelectedProduct = hydrated;
-            displaySelectedProduct(hydrated, 'مزامنة مباشرة من القاعدة المشتركة', false);
-        }
-    };
-
-    sharedCatalogListenerRef.on('child_added', applySnapshotUpdate);
-    sharedCatalogListenerRef.on('child_changed', applySnapshotUpdate);
-    sharedCatalogListenerRef.on('child_removed', (snap) => {
-        if (!snap || !snap.key) return;
-        removeSharedProductFromMemory(snap.key);
-        updateDatabaseStats();
-        if (!document.getElementById('tab-catalog').classList.contains('hidden')) renderCatalogGrid();
-        if (!document.getElementById('tab-database').classList.contains('hidden')) renderLocalProducts();
-    });
-}
-
-function stopLiveSharedCatalogListener() {
-    if (sharedCatalogListenerRef) {
-        try { sharedCatalogListenerRef.off(); } catch (_) {}
-        sharedCatalogListenerRef = null;
-    }
-}
-
 async function syncAllToFirebaseNow() {
     if (!currentUser) return;
-    if (!navigator.onLine) return showToast('أنت غير متصل بالإنترنت حالياً');
-    await saveUserDataToFirebase(currentUser, appData);
-    for (const [code, customPrice] of Object.entries(appData.prices || {})) {
-        const vp = hasValidPrice(customPrice);
-        const prod = getSharedProductByCode(code);
-        if (vp !== null && prod) {
-            await submitPriceVoteAndPublishProduct(prod, vp, true, true, false);
+    if (!navigator.onLine) return showToast('أنت غير متصل بالإنترنت');
+    const ok = await saveUserDataToFirebase(currentUser, appData);
+    const allShared = getAllSharedProductsList();
+    if (allShared.length > 0 && initFirebaseCompat() && fbRTDB) {
+        for (const p of allShared) {
+            const validP = hasValidPrice(p.price_mad);
+            await submitPriceVoteAndPublishProduct(p, validP !== null ? validP : '', validP !== null, true);
         }
     }
-    await pullSharedPricedProductsToLocal(true);
-    showToast('تمت مزامنة بياناتك وأسعارك مع Firebase ✓');
+    if (ok) showToast('تم رفع ومزامنة بياناتك والأسعار مع Firebase ✓');
 }
 
 async function pullAllFromFirebaseNow() {
     if (!currentUser) return;
-    if (!navigator.onLine) return showToast('أنت غير متصل بالإنترنت حالياً');
     await pullUserDataFromFirebase(true);
     await pullSharedPricedProductsToLocal(true);
 }
 
-// ==================== ADMIN PANEL & CONTROLS ====================
+// ==================== ADMIN PANEL FUNCTIONS ====================
 async function checkIsAdminAndRenderPanel() {
     const panel = document.getElementById('admin-panel');
     if (!panel) return;
     const uid = getCurrentFirebaseUid();
-    currentUserIsAdmin = false;
-    panel.classList.add('hidden');
     if (!uid || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) {
+        currentUserIsAdmin = false;
+        panel.classList.add('hidden');
         renderFeatureFlagsUI();
-        return;
+        return false;
     }
-
     try {
-        let isAdmin = false;
-        const adminSnap = await fbRTDB.ref('admins/' + uid).get();
-        if (adminSnap.exists() && adminSnap.val() === true) isAdmin = true;
-        if (!isAdmin) {
-            const firstAdminSnap = await fbRTDB.ref('first_admin_uid').get();
-            if (firstAdminSnap.exists() && firstAdminSnap.val() === uid) {
-                isAdmin = true;
-                await fbRTDB.ref('admins/' + uid).set(true).catch(() => {});
-            }
-        }
-        if (!isAdmin && fbFS) {
-            const doc = await fbFS.collection('admins').doc(uid).get().catch(() => null);
-            if (doc && doc.exists && doc.data()?.active === true) isAdmin = true;
-        }
+        const snap = await fbRTDB.ref('admins/' + uid).get();
+        const isAdmin = snap.exists() && snap.val() === true;
         currentUserIsAdmin = isAdmin;
         renderFeatureFlagsUI();
         if (isAdmin) {
@@ -6087,111 +6092,101 @@ async function checkIsAdminAndRenderPanel() {
             if (currentFeatureFlags.autoIngestFromOFF) {
                 startAutoIngestLoopIfEnabled();
             }
+            return true;
         } else {
+            panel.classList.add('hidden');
             stopAutoIngestLoop();
+            return false;
         }
     } catch (e) {
-        console.warn('Admin check warning:', e);
         currentUserIsAdmin = false;
+        panel.classList.add('hidden');
         renderFeatureFlagsUI();
+        return false;
     }
 }
 
 async function refreshAdminAll() {
     await checkIsAdminAndRenderPanel();
-    await pullSharedPricedProductsToLocal(true);
     showToast('تم تحديث بيانات لوحة الأدمن');
-}
-
-async function adminPromoteUser() {
-    const targetUid = document.getElementById('promote-admin-uid').value.trim();
-    if (!targetUid) return showToast('أدخل UID المستخدم أولاً');
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return showToast('يلزم الاتصال بالإنترنت');
-    try {
-        await fbRTDB.ref('admins/' + targetUid).set(true);
-        if (fbFS) await fbFS.collection('admins').doc(targetUid).set({ active: true, promotedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
-        document.getElementById('promote-admin-uid').value = '';
-        showToast('تمت ترقية المستخدم إلى أدمن بنجاح ✓');
-        await loadAdminUsersList();
-    } catch (e) {
-        showToast('تعذر ترقية المستخدم؛ تحقق من صلاحيات الأدمن');
-    }
 }
 
 async function loadAdminUsersList() {
     const container = document.getElementById('admin-users-list');
-    if (!container || !navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
-    container.innerHTML = 'جاري تحميل المستخدمين...';
+    if (!container || !initFirebaseCompat() || !fbRTDB) return;
+    container.innerHTML = 'جاري جلب قائمة المستخدمين...';
     try {
         const [usersSnap, adminsSnap] = await Promise.all([
             fbRTDB.ref('users').get(),
             fbRTDB.ref('admins').get()
         ]);
-        const usersObj = usersSnap.exists() ? (usersSnap.val() || {}) : {};
-        const adminsObj = adminsSnap.exists() ? (adminsSnap.val() || {}) : {};
-        const uids = Object.keys(usersObj);
+        const usersVal = usersSnap.exists() ? usersSnap.val() : {};
+        const adminsVal = adminsSnap.exists() ? adminsSnap.val() : {};
+        const uids = Object.keys(usersVal);
         if (uids.length === 0) {
-            container.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted); padding:6px;">لا يوجد مستخدمون مسجلون بعد.</div>';
+            container.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">لا يوجد مستخدمون مسجلون في قاعدة البيانات.</div>';
             return;
         }
         container.innerHTML = uids.map(uid => {
-            const u = usersObj[uid] || {};
-            const uname = u.username || u.profile?.username || 'مستخدم';
-            const isAdm = adminsObj[uid] === true;
-            const txCount = Array.isArray(u.data?.transactions) ? u.data.transactions.length : 0;
-            const walCount = Array.isArray(u.data?.wallets) ? u.data.wallets.length : 0;
+            const uObj = usersVal[uid] || {};
+            const uname = uObj.profile?.username || 'مستخدم بدون اسم';
+            const txCount = Array.isArray(uObj.transactions) ? uObj.transactions.length : 0;
+            const wCount = Array.isArray(uObj.wallets) ? uObj.wallets.length : 0;
+            const isAdm = adminsVal[uid] === true;
+            const isMe = uid === getCurrentFirebaseUid();
             return `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px; border-bottom:1px solid #f1f5f9; font-size:0.8rem;">
-                    <div style="min-width:0; flex:1;">
-                        <div><strong>${uname}</strong> ${isAdm ? '<span class="badge badge-tadbir">أدمن</span>' : ''}</div>
-                        <div style="font-size:0.7rem; color:#64748b; word-break:break-all;">UID: ${uid}</div>
-                        <div style="font-size:0.72rem; color:#475569;">محافظ: ${walCount} • عمليات: ${txCount}</div>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
-                        ${!isAdm ? `<button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="adminSetUserRole('${uid}', true)">ترقية</button>` : `<button class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="adminSetUserRole('${uid}', false)">إلغاء أدمن</button>`}
-                        <button class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="adminDeleteSingleUser('${uid}', '${uname.replace(/'/g, "")}')">حذف</button>
-                    </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid #eee; gap:8px; font-size:0.8rem;">
+                <div style="min-width:0; flex:1;">
+                    <div><strong>${uname}</strong> ${isAdm ? '<span class="badge badge-tadbir">أدمن</span>' : ''} ${isMe ? '<span class="badge badge-other">أنت</span>' : ''}</div>
+                    <div style="font-size:0.7rem; color:#6b7280; word-break:break-all;">UID: ${uid}</div>
+                    <div style="font-size:0.7rem; color:#4b5563;">محافظ: ${wCount} • عمليات: ${txCount}</div>
                 </div>
-            `;
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    ${!isAdm ? `<button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.7rem;" onclick="adminPromoteUidDirect('${uid}')">ترقية لأدمن</button>` : ''}
+                    ${!isMe ? `<button class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:0.7rem;" onclick="adminDeleteUser('${uid}', '${uname.replace(/'/g, '')}')">حذف المستخدم</button>` : ''}
+                </div>
+            </div>`;
         }).join('');
     } catch (e) {
-        container.innerHTML = '<div style="font-size:0.8rem; color:#dc2626;">تعذر تحميل قائمة المستخدمين</div>';
+        container.innerHTML = '<div style="font-size:0.8rem; color:#dc2626;">تعذر جلب المستخدمين؛ تحقق من صلاحيات الأدمن في Firebase</div>';
     }
 }
 
-async function adminSetUserRole(targetUid, makeAdmin) {
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
+async function adminPromoteUidDirect(targetUid) {
+    if (!targetUid) return;
+    if (!confirm(`ترقية الحساب (${targetUid}) إلى صلاحية أدمن؟`)) return;
     try {
-        if (makeAdmin) await fbRTDB.ref('admins/' + targetUid).set(true);
-        else await fbRTDB.ref('admins/' + targetUid).remove();
-        showToast(makeAdmin ? 'تمت الترقية لأدمن' : 'تم إلغاء صلاحية الأدمن');
+        await fbRTDB.ref('admins/' + targetUid).set(true);
+        showToast('تمت ترقية المستخدم إلى أدمن ✓');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر تغيير الصلاحية');
+        showToast('فشلت الترقية؛ تحقق من قواعد Firebase');
     }
 }
 
-async function adminDeleteSingleUser(targetUid, uname) {
-    if (!confirm(`هل أنت متأكد من حذف بيانات المستخدم "${uname}" (${targetUid}) نهائياً؟`)) return;
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return;
+async function adminPromoteUser() {
+    const uid = document.getElementById('promote-admin-uid').value.trim();
+    if (!uid) return showToast('أدخل User UID أولاً');
+    await adminPromoteUidDirect(uid);
+    document.getElementById('promote-admin-uid').value = '';
+}
+
+async function adminDeleteUser(targetUid, uname) {
+    if (!targetUid) return;
+    if (!confirm(`هل أنت متأكد من حذف المستخدم "${uname}" وجميع بياناته ومنعه من الدخول؟`)) return;
     try {
-        await fbRTDB.ref('deleted_users/' + targetUid).set({
-            username: uname || '',
-            deletedAt: firebase.database.ServerValue.TIMESTAMP
-        });
-        await fbRTDB.ref('users/' + targetUid).remove();
+        await fbRTDB.ref('deleted_users/' + targetUid).set(true);
         await fbRTDB.ref('admins/' + targetUid).remove().catch(() => {});
-        if (fbFS) await fbFS.collection('users').doc(targetUid).delete().catch(() => {});
-        showToast(`تم حذف المستخدم "${uname}" وحظر إعادة دخوله`);
+        await fbRTDB.ref('users/' + targetUid).remove();
+        showToast(`تم حذف المستخدم "${uname}" وحظره ✓`);
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر حذف المستخدم');
+        showToast('فشل حذف المستخدم؛ تحقق من قواعد Firebase');
     }
 }
 
 async function adminWipeSharedCatalog() {
-    if (!confirm('هل تريد مسح جميع المنتجات في الكتالوج المشترك (shared_catalog/products)؟')) return;
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return showToast('يلزم الاتصال بالإنترنت');
+    if (!confirm('سيتم مسح جميع منتجات القاعدة المشتركة (shared_catalog/products). هل أنت متأكد؟')) return;
     try {
         await fbRTDB.ref('shared_catalog/products').remove();
         sharedCatalogCacheByCode.clear();
@@ -6199,90 +6194,66 @@ async function adminWipeSharedCatalog() {
         updateDatabaseStats();
         renderLocalProducts();
         renderCatalogGrid();
-        showToast('تم مسح الكتالوج المشترك بنجاح');
+        showToast('تم مسح القاعدة المشتركة ✓');
     } catch (e) {
-        showToast('تعذر مسح الكتالوج المشترك');
+        showToast('فشل مسح القاعدة المشتركة');
     }
 }
 
 async function adminWipeAllUsersData() {
-    if (!confirm('تحذير خطير: سيتم مسح بيانات جميع المستخدمين في قاعدة البيانات! هل أنت متأكد؟')) return;
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return showToast('يلزم الاتصال بالإنترنت');
+    if (!confirm('تحذير: سيتم مسح بيانات جميع المستخدمين (users) في Firebase! هل أنت متأكد؟')) return;
     try {
         await fbRTDB.ref('users').remove();
-        showToast('تم مسح بيانات جميع المستخدمين');
+        showToast('تم مسح بيانات جميع المستخدمين ✓');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر مسح بيانات المستخدمين');
+        showToast('فشل مسح بيانات المستخدمين');
     }
 }
 
 async function adminWipeEntireDatabase() {
-    if (!confirm('تحذير قصوى: سيتم مسح قاعدة البيانات بالكامل (الجذر / في Firebase)! هل أنت متأكد؟')) return;
-    if (!confirm('تأكيد نهائي: لا يمكن التراجع عن مسح قاعدة البيانات بالكامل. متابعة؟')) return;
-    if (!navigator.onLine || !initFirebaseCompat() || !fbRTDB) return showToast('يلزم الاتصال بالإنترنت');
+    if (!confirm('تحذير خطير جداً: سيتم مسح قاعدة البيانات بالكامل (الجذر / في Firebase) بما في ذلك المستخدمين والمنتجات والإعدادات! هل أنت متأكد؟')) return;
+    const secondCheck = prompt('اكتب "مسح الكل" للتأكيد النهائي:');
+    if (secondCheck !== 'مسح الكل') return showToast('تم إلغاء العملية');
     try {
-        stopAutoIngestLoop();
-        await fbRTDB.ref().remove();
+        await fbRTDB.ref('/').remove();
         sharedCatalogCacheByCode.clear();
         sessionNewProductsCount = 0;
+        showToast('تم مسح قاعدة البيانات بالكامل ✓');
         updateDatabaseStats();
         renderLocalProducts();
         renderCatalogGrid();
-        showToast('تم مسح قاعدة البيانات بالكامل');
         await loadAdminUsersList();
     } catch (e) {
-        showToast('تعذر مسح قاعدة البيانات بالكامل');
+        showToast('فشل مسح قاعدة البيانات بالكامل');
     }
-}
-
-async function purgeNonMoroccanProducts() {
-    if (!currentUserIsAdmin) {
-        return showToast('تنظيف المنتجات غير المغربية متاح للأدمن فقط');
-    }
-    const allShared = getAllSharedProductsList();
-    const toDelete = allShared.filter(p => !isStrictlyMoroccanProduct(p));
-    if (toDelete.length === 0) {
-        return showToast('القاعدة المشتركة نظيفة ولا تحتوي على منتجات أجنبية مخالفة ✓');
-    }
-    if (!confirm(`تم العثور على ${toDelete.length} منتج غير مغربي في القاعدة المشتركة. هل تريد حذفها وتنظيف القاعدة؟`)) return;
-
-    for (const p of toDelete) {
-        removeSharedProductFromMemory(p.code);
-        delete appData.prices[p.code];
-        await deleteSharedProductEverywhere(p.code);
-    }
-
-    saveUserData();
-    updateDatabaseStats();
-    renderCatalogGrid();
-    renderLocalProducts();
-    showToast(`تم حذف ${toDelete.length} منتج غير مغربي وتنظيف القاعدة المشتركة ✓`);
 }
 
 // ==================== INITIALIZATION ====================
 window.addEventListener('DOMContentLoaded', () => {
-    updateNetworkStatus();
-    loadCachedFeatureFlags();
     loadCachedImagePolicy();
+    loadCachedFeatureFlags();
+    updateNetworkStatus();
     if (initFirebaseCompat() && fbAuth) {
         fbAuth.onAuthStateChanged(async (user) => {
             if (user) {
+                const blocked = await isUserBlockedByAdmin(user.uid);
+                if (blocked) {
+                    await fbAuth.signOut().catch(() => {});
+                    localStorage.removeItem('baztami_session');
+                    localStorage.removeItem('baztami_auth_uid');
+                    showToast('تم إيقاف/مسح هذا الحساب من طرف الأدمن');
+                    return;
+                }
                 const users = getUsers();
                 let matchedName = localStorage.getItem('baztami_session');
                 if (!matchedName) {
-                    for (const [uname, info] of Object.entries(users)) {
-                        if (info && info.uid === user.uid) { matchedName = uname; break; }
+                    for (const [uname, uobj] of Object.entries(users)) {
+                        if (uobj && uobj.uid === user.uid) { matchedName = uname; break; }
                     }
                 }
                 if (!matchedName) matchedName = 'مستخدم';
                 await enterApplication(matchedName, user.uid);
-            } else {
-                const savedUid = localStorage.getItem('baztami_auth_uid');
-                if (!savedUid) {
-                    document.getElementById('main-app').classList.add('hidden');
-                    document.getElementById('auth-screen').classList.remove('hidden');
-                }
             }
         });
     }
